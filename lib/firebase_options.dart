@@ -1,13 +1,13 @@
 import 'package:firebase_core/firebase_core.dart';
 
-/// بدل هاد القيم باللي فـ Firebase Console > Project settings > Your apps (Web)
+/// إعدادات الويب (ماشي سرية؛ الحماية من firestore.rules)
 class DefaultFirebaseOptions {
   static const currentPlatform = FirebaseOptions(
-    apiKey: 'REPLACE_ME',
-    appId: '1:000000000000:web:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'replace-me',
-    authDomain: 'replace-me.firebaseapp.com',
-    storageBucket: 'replace-me.appspot.com',
+    apiKey: 'AIzaSyDEAwFcNiSBh4XqAJImaJ38dbGM2AmGeZw',
+    appId: '1:132943319627:web:3a9a129cf1e8d9cc9633ce',
+    messagingSenderId: '132943319627',
+    projectId: 'squad-hub-bdfad',
+    authDomain: 'squad-hub-bdfad.firebaseapp.com',
+    storageBucket: 'squad-hub-bdfad.firebasestorage.app',
   );
 }

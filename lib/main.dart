@@ -4,7 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
-import 'firebase_options.dart'; // كيتصايب بـ: flutterfire configure
+import 'firebase_options.dart';
+import 'guest.dart';
 import 'posts.dart';
 import 'profile.dart';
 import 'squad.dart';
@@ -155,6 +156,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 : () => run(() => auth.createUserWithEmailAndPassword(
                     email: email.text.trim(), password: password.text)),
             child: const Text('حساب جديد'),
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.visibility),
+            label: const Text('دخول كضيف'),
+            onPressed: busy
+                ? null
+                : () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const GuestScreen())),
           ),
         ]),
       ),

@@ -299,3 +299,87 @@ class BoardPainter extends CustomPainter {
   @override
   bool shouldRepaint(BoardPainter old) => true;
 }
+
+/// لوحة تجريبية للضيف: الرسم كيبقى فالتيليفون وما كيتسجلش
+class DemoBoard extends StatefulWidget {
+  const DemoBoard({super.key});
+  @override
+  State<DemoBoard> createState() => _DemoBoardState();
+}
+
+class _DemoBoardState extends State<DemoBoard> {
+  final List<Map<String, dynamic>> items = [];
+  List<Offset> draft = [];
+  String tool = 'pen';
+  int color = 0;
+
+  Map<String, dynamic> get stroke => {
+        'name': 'ضيف',
+        'tool': tool,
+        'color': colors[color].value,
+        'p': [for (final o in draft) ...[o.dx, o.dy]],
+      };
+
+  void move(Offset at) => setState(() {
+        if (tool == 'pen') {
+          draft.add(at);
+        } else if (shapes.contains(tool)) {
+          draft = [draft.isEmpty ? at : draft.first, at];
+        } else {
+          draft = [at];
+        }
+      });
+
+  void end() => setState(() {
+        if (draft.isNotEmpty) items.add(stroke);
+        draft = [];
+      });
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        AspectRatio(
+          aspectRatio: 1,
+          child: LayoutBuilder(builder: (context, box) {
+            Offset norm(Offset o) => Offset((o.dx / box.maxWidth).clamp(0.0, 1.0),
+                (o.dy / box.maxHeight).clamp(0.0, 1.0));
+            return GestureDetector(
+              onPanStart: (d) => move(norm(d.localPosition)),
+              onPanUpdate: (d) => move(norm(d.localPosition)),
+              onPanEnd: (_) => end(),
+              onTapUp: (d) {
+                move(norm(d.localPosition));
+                end();
+              },
+              child: ClipRect(
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: BoardPainter([...items, if (draft.isNotEmpty) stroke]),
+                ),
+              ),
+            );
+          }),
+        ),
+        Wrap(alignment: WrapAlignment.center, children: [
+          for (final t in tools.entries)
+            if (t.key != 'eraser')
+              ChoiceChip(
+                label: Text(t.value),
+                selected: tool == t.key,
+                onSelected: (_) => setState(() => tool = t.key),
+              ),
+        ]),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var i = 0; i < colors.length; i++)
+            IconButton(
+              icon: Icon(color == i ? Icons.check_circle : Icons.circle, color: colors[i]),
+              onPressed: () => setState(() => color = i),
+            ),
+          IconButton(
+            icon: const Icon(Icons.undo),
+            onPressed: () => setState(() {
+              if (items.isNotEmpty) items.removeLast();
+            }),
+          ),
+        ]),
+      ]);
+}

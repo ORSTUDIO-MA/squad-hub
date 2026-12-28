@@ -49,6 +49,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
+  Future<void> deleteAccount() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: const Text('تمسح الحساب نهائياً؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('لا')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('آه')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await guard(context, () async {
+      final squads =
+          await db.collection('squads').where('members', arrayContains: uid).limit(1).get();
+      if (squads.docs.isNotEmpty) {
+        if (mounted) toast(context, 'خرج من السكواد (ولا مسحو) أولاً');
+        return;
+      }
+      final user = FirebaseAuth.instance.currentUser!;
+      final signedInAt = user.metadata.lastSignInTime;
+      // Firebase كيطلب دخول جديد قبل المسح: نتأكدو قبل ما نمسحو المعطيات
+      if (signedInAt == null || DateTime.now().difference(signedInAt).inMinutes >= 5) {
+        if (mounted) toast(context, errors['requires-recent-login']!);
+        return;
+      }
+      await db.doc('posts/$uid').delete();
+      await db.doc('users/$uid').delete();
+      await user.delete();
+    });
+  }
+
   Widget dropdown(String label, String value, List<String> items, ValueChanged<String> onChanged) =>
       DropdownButtonFormField<String>(
         value: value,
@@ -81,6 +113,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               dropdown('المستوى', level, levels, (v) => level = v),
               const SizedBox(height: 24),
               FilledButton(onPressed: save, child: const Text('حفظ')),
+              if (widget.me != null)
+                TextButton(onPressed: deleteAccount, child: const Text('مسح الحساب')),
             ]),
           ),
         ),

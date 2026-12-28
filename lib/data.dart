@@ -10,13 +10,25 @@ const levels = ['مبتدئ', 'متوسط', 'محترف'];
 FirebaseFirestore get db => FirebaseFirestore.instance;
 String get uid => FirebaseAuth.instance.currentUser!.uid;
 
+const errors = {
+  'invalid-credential': 'الإيميل ولا كلمة السر غالطين',
+  'invalid-email': 'الإيميل ماشي صحيح',
+  'email-already-in-use': 'هاد الإيميل عندو حساب، ضغط دخول',
+  'weak-password': 'كلمة السر خاصها 6 حروف على الأقل',
+  'missing-password': 'دخل كلمة السر',
+  'unauthorized-domain': 'الدخول بجوجل مازال ما تفعلش، دخل بالإيميل',
+  'permission-denied': 'ما عندكش الصلاحية',
+  'network-request-failed': 'كاين مشكل فالإنترنت',
+  'requires-recent-login': 'خرج وعاود دخل، ومن بعد جرب',
+};
+
 /// كينفذ العملية وكيبين الخطأ يلا وقع
 Future<void> guard(BuildContext context, Future<Object?> Function() action) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     await action();
   } on FirebaseException catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+    messenger.showSnackBar(SnackBar(content: Text(errors[e.code] ?? e.message ?? e.code)));
   }
 }
 

@@ -157,6 +157,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     email: email.text.trim(), password: password.text)),
             child: const Text('حساب جديد'),
           ),
+          TextButton(
+            onPressed: busy
+                ? null
+                : () => run(() async {
+                      if (email.text.trim().isEmpty) {
+                        toast(context, 'كتب الإيميل أولاً');
+                        return;
+                      }
+                      await auth.sendPasswordResetEmail(email: email.text.trim());
+                      if (context.mounted) toast(context, 'شوف الإيميل ديالك (وحتى Spam)');
+                    }),
+            child: const Text('نسيت كلمة السر'),
+          ),
           OutlinedButton.icon(
             icon: const Icon(Icons.visibility),
             label: const Text('دخول كضيف'),

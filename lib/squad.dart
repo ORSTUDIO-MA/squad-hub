@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'board.dart';
 import 'data.dart';
+import 'team.dart';
 
 typedef Squad = DocumentSnapshot<Map<String, dynamic>>;
 
@@ -108,7 +109,24 @@ class SquadView extends StatelessWidget {
     final members = List<String>.from(squad['members'] as List);
     final names = squad['memberNames'] as Map;
     return Scaffold(
-      appBar: AppBar(title: Text('[${squad['tag']}] ${squad['name']}')),
+      appBar: AppBar(title: Text('[${squad['tag']}] ${squad['name']}'), actions: [
+        IconButton(
+            tooltip: 'الدردشة',
+            icon: const Icon(Icons.chat),
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        ChatScreen(squadRef: squad.reference, name: '${names[uid]}')))),
+        IconButton(
+            tooltip: 'الجدول',
+            icon: const Icon(Icons.event),
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        ScheduleScreen(squadRef: squad.reference, leader: isLeader)))),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.draw),
         label: const Text('لوحة الخطط'),

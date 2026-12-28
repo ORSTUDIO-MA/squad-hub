@@ -18,6 +18,7 @@ service cloud.firestore {
     match /users/{id} {
       allow read: if signedIn();
       allow create, update: if signedIn() && id == me();
+      allow delete: if signedIn() && id == me();
     }
 
     match /posts/{id} {
@@ -28,7 +29,7 @@ service cloud.firestore {
         && request.resource.data.expiresAt < request.time + duration.value(8, 'd')
         && (request.resource.data.type == 'player'
             || squad(request.resource.data.squadId).leaderId == me());
-      allow delete: if signedIn() && id == me();
+      allow delete: if request.auth != null && id == me();
     }
 
     match /squads/{squadId} {
@@ -67,6 +68,20 @@ service cloud.firestore {
       match /plans/{id} {
         allow read, create: if signedIn() && me() in squad(squadId).members;
         allow delete: if signedIn() && squad(squadId).leaderId == me();
+      }
+
+      match /messages/{id} {
+        allow read: if signedIn() && me() in squad(squadId).members;
+        allow create: if signedIn() && me() in squad(squadId).members
+          && request.resource.data.uid == me()
+          && request.resource.data.text.size() <= 500;
+        allow delete: if signedIn() && me() in squad(squadId).members
+          && resource.data.uid == me();
+      }
+
+      match /events/{id} {
+        allow read: if signedIn() && me() in squad(squadId).members;
+        allow create, delete: if signedIn() && squad(squadId).leaderId == me();
       }
 
       match /log/{id} {

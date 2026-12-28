@@ -14,6 +14,7 @@ class _PostsScreenState extends State<PostsScreen> {
   final stream = db.collection('posts').orderBy('createdAt', descending: true).limit(100).snapshots();
   String? role;
   String? level;
+  String search = '';
 
   Future<void> publish() async {
     final text = TextEditingController();
@@ -83,6 +84,14 @@ class _PostsScreenState extends State<PostsScreen> {
           filter('الرولات', role, roles, (v) => role = v),
           filter('المستويات', level, levels, (v) => level = v),
         ]),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: TextField(
+            decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search), hintText: 'قلب بالسمية ولا البلد'),
+            onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
+          ),
+        ),
         Expanded(
           child: StreamBuilder(
             stream: stream,
@@ -95,7 +104,8 @@ class _PostsScreenState extends State<PostsScreen> {
                 return (p['expiresAt'] as Timestamp).compareTo(now) > 0 &&
                     !blocked.contains(d.id) &&
                     (role == null || p['role'] == role) &&
-                    (level == null || p['level'] == level);
+                    (level == null || p['level'] == level) &&
+                    '${p['name']} ${p['country']}'.toLowerCase().contains(search);
               }).toList();
               if (docs.isEmpty) return const Center(child: Text('ما كاين حتى إعلان دابا'));
               return ListView(children: [

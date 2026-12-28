@@ -21,6 +21,15 @@ jobs:
       - run: flutter create --platforms web --project-name squad_hub .
       - run: flutter pub add firebase_core firebase_auth cloud_firestore
       - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      # كيمسح الكاش القديم باش التحديثات تبان
+      - run: |
+          cat > build/web/flutter_service_worker.js <<'JS'
+          self.addEventListener('install', () => self.skipWaiting());
+          self.addEventListener('activate', e => e.waitUntil((async () => {
+            for (const k of await caches.keys()) await caches.delete(k);
+            await self.registration.unregister();
+          })()));
+          JS
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

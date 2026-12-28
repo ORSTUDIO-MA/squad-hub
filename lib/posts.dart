@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'card.dart';
 import 'data.dart';
 
 class PostsScreen extends StatefulWidget {
@@ -108,43 +109,40 @@ class _PostsScreenState extends State<PostsScreen> {
                     '${p['name']} ${p['country']}'.toLowerCase().contains(search);
               }).toList();
               if (docs.isEmpty) return const Center(child: Text('ما كاين حتى إعلان دابا'));
-              return ListView(children: [
+              return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
                 for (final d in docs)
-                  Card(
-                    child: ListTile(
-                      title: Text(d['type'] == 'squad'
-                          ? '${d['name']} كيقلب على لاعب'
-                          : '${d['name']} كيقلب على سكواد'),
-                      subtitle: Text('${d['role']} · ${d['level']} · ${d['country']}\n${d['text']}'),
-                      trailing: PopupMenuButton<String>(
-                        onSelected: (action) {
-                          switch (action) {
-                            case 'join':
-                              join(d['squadId'] as String);
-                            case 'report':
-                              report(context, 'post/${d.id}');
-                            case 'block':
-                              guard(
-                                  context,
-                                  () => db.doc('users/$uid').update({
-                                        'blocked': FieldValue.arrayUnion([d.id])
-                                      }));
-                            case 'delete':
-                              guard(context, () => d.reference.delete());
-                          }
-                        },
-                        itemBuilder: (_) => [
-                          if (d.id == uid)
-                            const PopupMenuItem(value: 'delete', child: Text('حذف'))
-                          else ...[
-                            if (d['type'] == 'squad')
-                              const PopupMenuItem(value: 'join', child: Text('طلب انضمام')),
-                            const PopupMenuItem(value: 'report', child: Text('بلاغ')),
-                            const PopupMenuItem(value: 'block', child: Text('حظر')),
-                          ],
-                        ],
-                      ),
-                    ),
+                  PostCard(
+                    post: d.data(),
+                    actionLabel: d.id == uid
+                        ? 'حذف'
+                        : d['type'] == 'squad'
+                            ? 'طلب انضمام'
+                            : '',
+                    actionIcon: d.id == uid ? Icons.delete : Icons.login,
+                    onAction: d.id == uid
+                        ? () => guard(context, () => d.reference.delete())
+                        : d['type'] == 'squad'
+                            ? () => join(d['squadId'] as String)
+                            : null,
+                    menu: d.id == uid
+                        ? null
+                        : PopupMenuButton<String>(
+                            onSelected: (action) {
+                              if (action == 'report') {
+                                report(context, 'post/${d.id}');
+                              } else {
+                                guard(
+                                    context,
+                                    () => db.doc('users/$uid').update({
+                                          'blocked': FieldValue.arrayUnion([d.id])
+                                        }));
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(value: 'report', child: Text('بلاغ')),
+                              PopupMenuItem(value: 'block', child: Text('حظر')),
+                            ],
+                          ),
                   ),
               ]);
             },

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'board.dart';
+import 'card.dart';
 import 'data.dart';
 
 class GuestScreen extends StatefulWidget {
@@ -26,13 +27,10 @@ class _GuestScreenState extends State<GuestScreen> {
           if (docs.isEmpty) return const Center(child: Text('ما كاين حتى إعلان دابا'));
           return ListView(children: [
             for (final d in docs)
-              Card(
-                child: ListTile(
-                  title: Text(d['type'] == 'squad'
-                      ? '${d['name']} كيقلب على لاعب'
-                      : '${d['name']} كيقلب على سكواد'),
-                  subtitle: Text('${d['role']} · ${d['level']} · ${d['country']}\n${d['text']}'),
-                ),
+              PostCard(
+                post: d.data(),
+                actionLabel: 'صاوب حساب باش تنضم',
+                onAction: () => Navigator.pop(context),
               ),
           ]);
         },

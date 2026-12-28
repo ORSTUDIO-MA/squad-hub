@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'card.dart';
 import 'data.dart';
 import 'firebase_options.dart';
 import 'guest.dart';
@@ -23,7 +24,15 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: appName,
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(colorSchemeSeed: Colors.deepOrange, brightness: Brightness.dark),
+        theme: ThemeData(
+          brightness: Brightness.dark,
+          colorScheme: ColorScheme.fromSeed(seedColor: neon, brightness: Brightness.dark)
+              .copyWith(
+                  primary: neon, onPrimary: Colors.black, surface: const Color(0xFF0A0A0A)),
+          scaffoldBackgroundColor: Colors.black,
+          appBarTheme: const AppBarTheme(backgroundColor: Colors.black),
+          navigationBarTheme: const NavigationBarThemeData(backgroundColor: Color(0xFF0F0F0F)),
+        ),
         builder: (context, child) =>
             Directionality(textDirection: TextDirection.rtl, child: child!),
         home: StreamBuilder<User?>(
@@ -125,6 +134,8 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 48),
           Text(appName,
               textAlign: TextAlign.center, style: Theme.of(context).textTheme.displaySmall),
+          const Text(appVersion,
+              textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 32),
           FilledButton.icon(
             icon: const Icon(Icons.login),

@@ -109,24 +109,7 @@ class SquadView extends StatelessWidget {
     final members = List<String>.from(squad['members'] as List);
     final names = squad['memberNames'] as Map;
     return Scaffold(
-      appBar: AppBar(title: Text('[${squad['tag']}] ${squad['name']}'), actions: [
-        IconButton(
-            tooltip: 'الدردشة',
-            icon: const Icon(Icons.chat),
-            onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) =>
-                        ChatScreen(squadRef: squad.reference, name: '${names[uid]}')))),
-        IconButton(
-            tooltip: 'الجدول',
-            icon: const Icon(Icons.event),
-            onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) =>
-                        ScheduleScreen(squadRef: squad.reference, leader: isLeader)))),
-      ]),
+      appBar: AppBar(title: Text('[${squad['tag']}] ${squad['name']}')),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.draw),
         label: const Text('لوحة الخطط'),
@@ -134,6 +117,34 @@ class SquadView extends StatelessWidget {
             context, MaterialPageRoute(builder: (_) => BoardScreen(squadRef: squad.reference))),
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 88), children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Expanded(
+              child: FilledButton.icon(
+                icon: const Icon(Icons.chat),
+                label: const Text('الدردشة'),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            ChatScreen(squadRef: squad.reference, name: '${names[uid]}'))),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton.tonalIcon(
+                icon: const Icon(Icons.event),
+                label: const Text('الجدول'),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            ScheduleScreen(squadRef: squad.reference, leader: isLeader))),
+              ),
+            ),
+          ]),
+        ),
         for (final m in members)
           ListTile(
             leading: Icon(m == squad['leaderId'] ? Icons.star : Icons.person),

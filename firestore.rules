@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // الحظر: زيد وثيقة banned/{uid} من Firebase Console
+    function signedIn() {
+      return request.auth != null
+        && !exists(/databases/$(database)/documents/banned/$(request.auth.uid));
+    }
+    function me() { return request.auth.uid; }
+    function hasProfile() {
+      return exists(/databases/$(database)/documents/users/$(me()));
+    }
+    function squad(id) {
+      return get(/databases/$(database)/documents/squads/$(id)).data;
+    }
+
+    match /users/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && id == me();
+    }
+
+    match /posts/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && id == me() && hasProfile()
+        && request.resource.data.text.size() <= 200
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd')
+        && (request.resource.data.type == 'player'
+            || squad(request.resource.data.squadId).leaderId == me());
+      allow delete: if signedIn() && id == me();
+    }
+
+    match /squads/{squadId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && hasProfile()
+        && request.resource.data.leaderId == me()
+        && request.resource.data.members == [me()];
+      allow update: if signedIn() && (
+        (resource.data.leaderId == me() && request.resource.data.leaderId == me())
+        // العضو يقدر غير يخرج راسو
+        || (me() in resource.data.members
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['members', 'memberNames'])
+            && request.resource.data.members == resource.data.members.removeAll([me()])
+            && request.resource.data.memberNames.diff(resource.data.memberNames)
+                 .affectedKeys().hasOnly([me()]))
+      );
+      allow delete: if signedIn() && resource.data.leaderId == me();
+
+      match /requests/{id} {
+        allow read: if signedIn() && (id == me() || squad(squadId).leaderId == me());
+        allow create, update: if signedIn() && hasProfile() && id == me();
+        allow delete: if signedIn() && (id == me() || squad(squadId).leaderId == me());
+      }
+
+      match /strokes/{id} {
+        allow read: if signedIn() && me() in squad(squadId).members;
+        allow create: if signedIn() && me() in squad(squadId).members
+          && request.resource.data.uid == me()
+          && (!squad(squadId).boardLocked || squad(squadId).leaderId == me());
+        allow delete: if signedIn() && me() in squad(squadId).members
+          && (squad(squadId).leaderId == me()
+              || (resource.data.uid == me() && !squad(squadId).boardLocked));
+      }
+
+      match /plans/{id} {
+        allow read, create: if signedIn() && me() in squad(squadId).members;
+        allow delete: if signedIn() && squad(squadId).leaderId == me();
+      }
+
+      match /log/{id} {
+        allow read, create: if signedIn() && me() in squad(squadId).members;
+      }
+    }
+
+    // البلاغات كتقراهم الإدارة من Console فقط
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.from == me();
+    }
+  }
+}

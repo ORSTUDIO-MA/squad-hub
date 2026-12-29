@@ -23,3 +23,11 @@ else:
     s = read('build/web/index.html').replace('content="squad_hub"', 'content="Squad Hub"').replace('<title>squad_hub</title>', '<title>Squad Hub</title>')
     i = s.index('>', s.index('<body')) + 1
     write('build/web/index.html', s[:i] + '\n' + splash + s[i:])
+
+    # رابط جديد لكل نسخة باش المتصفح ما يستعملش الكاش القديم
+    import os
+    v = os.environ.get('GITHUB_SHA', '0')[:8]
+    b = read('build/web/flutter_bootstrap.js').replace('"main.dart.js"', f'"main.dart.js?v={v}"')
+    write('build/web/flutter_bootstrap.js', b)
+    h = read('build/web/index.html').replace('src="flutter_bootstrap.js"', f'src="flutter_bootstrap.js?v={v}"')
+    write('build/web/index.html', h)

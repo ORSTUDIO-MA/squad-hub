@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'card.dart';
 import 'data.dart';
+import 'player.dart';
 import 'ui.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -99,6 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 for (final d in docs)
                   PostCard(
                     post: d.data(),
+                    onProfile: () => openPlayer(context, d.id, '${widget.me['name']}'),
                     actionLabel: 'التفاصيل',
                     actionIcon: 'search',
                     onAction: () => widget.go(1),

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'avatar.dart';
 import 'data.dart';
 import 'ui.dart';
 
@@ -522,8 +523,7 @@ class _ChatListState extends State<ChatList> {
         (seen == null || seen.compareTo(room['lastAt'] as Timestamp) < 0);
     return Card(
       child: ListTile(
-        leading: CircleAvatar(
-            backgroundColor: line, child: Text(name.characters.first.toUpperCase())),
+        leading: UserAvatar(key: ValueKey(other), id: '$other', name: name),
         title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text('${room['lastText']}', maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: unread

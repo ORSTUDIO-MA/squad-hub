@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'avatar.dart';
 import 'data.dart';
 import 'pick.dart';
 import 'ui.dart';
@@ -81,18 +82,22 @@ class _ProfileViewState extends State<ProfileView> {
         border: Border.all(color: purple),
       ),
       child: Column(children: [
-        Container(
-          width: 104,
-          height: 104,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brand),
-          child: CircleAvatar(
-            radius: 48,
-            backgroundColor: navy,
-            child: Text(name.characters.first.toUpperCase(),
-                style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w900)),
-          ),
+        GestureDetector(
+          onTap: () => changePhoto(context),
+          child: Stack(alignment: Alignment.bottomRight, children: [
+            Avatar(name: name, photo: me['photo'] as String?, size: 120),
+            const CircleAvatar(
+                radius: 18, backgroundColor: purple, child: AppIcon('image', size: 22)),
+          ]),
         ),
+        TextButton(
+            onPressed: () => changePhoto(context),
+            child: Text(me['photo'] == null ? 'زيد تصويرتك' : 'بدل التصويرة')),
+        if (me['photo'] != null)
+          TextButton(
+              onPressed: () => guard(context,
+                  () => db.doc('users/$uid').update({'photo': FieldValue.delete()})),
+              child: const Text('حيد التصويرة', style: TextStyle(color: muted))),
         const SizedBox(height: 10),
         Text(name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8),
@@ -104,6 +109,27 @@ class _ProfileViewState extends State<ProfileView> {
           Chip(label: Text(v('country'))),
           Chip(avatar: const AppIcon('level', size: 18), label: Text(v('level'))),
         ]),
+      ]),
+    );
+  }
+
+  Widget completion() {
+    final done = [
+      me['photo'] != null,
+      (me['traits'] as List? ?? []).isNotEmpty,
+      me['time'] != null,
+      me['mode'] != null,
+    ].where((x) => x).length;
+    final value = (4 + done) / 8;
+    if (value >= 1) return const SizedBox();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('البروفايل كامل ${(value * 100).round()}%',
+            style: const TextStyle(color: muted, fontSize: 12)),
+        const SizedBox(height: 6),
+        LinearProgressIndicator(
+            value: value, minHeight: 8, borderRadius: BorderRadius.circular(8), color: cyan),
       ]),
     );
   }
@@ -180,6 +206,14 @@ class _ProfileViewState extends State<ProfileView> {
         ]),
         body: ListView(padding: const EdgeInsets.all(12), children: [
           header(),
+          completion(),
+          if ((me['traits'] as List? ?? []).isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
+                for (final t in me['traits'] as List) Chip(label: Text('$t')),
+              ]),
+            ),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
@@ -237,6 +271,7 @@ class _EditProfileState extends State<EditProfile> {
   late String time = pick('time', playTimes, playTimes.last);
   late String mode = pick('mode', modes, modes.first);
   late bool mic = widget.me?['mic'] != false;
+  late final traits = {...List<String>.from(widget.me?['traits'] as List? ?? [])};
 
   String pick(String key, List<String> items, String fallback) {
     final value = widget.me?[key];
@@ -268,6 +303,7 @@ class _EditProfileState extends State<EditProfile> {
         'time': time,
         'mode': mode,
         'mic': mic,
+        'traits': traits.toList(),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (editing) navigator.pop();
@@ -307,6 +343,22 @@ class _EditProfileState extends State<EditProfile> {
           choose('اللغة', 'chat', languages, lang, (v) => lang = v),
           choose('وقت اللعب', 'history', playTimes, time, (v) => time = v),
           choose('المود', 'tactics', modes, mode, (v) => mode = v),
+          const Text('الصفات ديالك (حتى لـ 4)', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final t in traitList)
+              FilterChip(
+                label: Text(t),
+                selected: traits.contains(t),
+                onSelected: (on) => setState(() {
+                  if (!on) {
+                    traits.remove(t);
+                  } else if (traits.length < 4) {
+                    traits.add(t);
+                  }
+                }),
+              ),
+          ]),
           SwitchListTile(
               value: mic,
               title: const Text('عندي ميكرو'),

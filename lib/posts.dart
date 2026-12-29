@@ -5,6 +5,7 @@ import 'card.dart';
 import 'chat.dart';
 import 'data.dart';
 import 'pick.dart';
+import 'player.dart';
 import 'ui.dart';
 
 class PostsScreen extends StatefulWidget {
@@ -81,6 +82,7 @@ class _PostsScreenState extends State<PostsScreen> {
         'time': time,
         'mic': mic,
         'text': '',
+        if (widget.me['photo'] != null) 'photo': widget.me['photo'],
         'createdAt': FieldValue.serverTimestamp(),
         'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(days: 7))),
       });
@@ -164,6 +166,7 @@ class _PostsScreenState extends State<PostsScreen> {
                 for (final d in docs)
                   PostCard(
                     post: d.data(),
+                    onProfile: () => openPlayer(context, d.id, '${widget.me['name']}'),
                     onMessage: d.id == uid
                         ? null
                         : () => openPrivateChat(

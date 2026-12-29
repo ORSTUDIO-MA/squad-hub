@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import 'board.dart';
 import 'chat.dart';
+import 'avatar.dart';
 import 'data.dart';
+import 'player.dart';
 import 'ui.dart';
 import 'team.dart';
 
@@ -152,7 +154,9 @@ class SquadView extends StatelessWidget {
         ),
         for (final m in members)
           ListTile(
-            leading: AppIcon(m == squad['leaderId'] ? 'crown' : 'profile', size: 32),
+            leading: UserAvatar(key: ValueKey(m), id: m, name: '${names[m]}'),
+            subtitle: m == squad['leaderId'] ? const Text('👑 القائد') : null,
+            onTap: () => openPlayer(context, m, '${names[uid]}'),
             title: Text('${names[m]}'),
             trailing: isLeader && m != uid
                 ? IconButton(

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'avatar.dart';
 import 'ui.dart';
 
 /// بطاقة الإعلان
@@ -11,6 +12,7 @@ class PostCard extends StatelessWidget {
   final String actionIcon;
   final VoidCallback? onAction;
   final VoidCallback? onMessage;
+  final VoidCallback? onProfile;
   const PostCard({
     super.key,
     required this.post,
@@ -19,6 +21,7 @@ class PostCard extends StatelessWidget {
     this.actionIcon = 'join',
     this.onAction,
     this.onMessage,
+    this.onProfile,
   });
 
   static const roleIcons = {
@@ -62,18 +65,9 @@ class PostCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Container(
-            width: 48,
-            height: 48,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: cyan.withOpacity(.12),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: cyan),
-            ),
-            child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                style: const TextStyle(color: cyan, fontSize: 22, fontWeight: FontWeight.w900)),
-          ),
+          GestureDetector(
+              onTap: onProfile,
+              child: Avatar(name: name, photo: post['photo'] as String?, size: 52)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

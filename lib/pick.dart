@@ -11,6 +11,10 @@ const languages = ['الدارجة', 'العربية', 'Français', 'English', '
 const playTimes = ['الصباح', 'العشية', 'الليل', 'الويكاند', 'أي وقت'];
 const modes = ['Battle Royale', 'Clash Squad', 'Ranked', 'Tournoi'];
 
+const traitList = [
+  'كنهدر فالميكرو', 'هادئ', 'قيادي', 'هجومي', 'دفاعي', 'كنتدرب يومياً', 'باغي بطولات', 'غير للمتعة',
+];
+
 /// اختيار بضغطة وحدة
 class Choices extends StatelessWidget {
   final String title;

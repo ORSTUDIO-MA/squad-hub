@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'card.dart';
 import 'data.dart';
+import 'pick.dart';
 import 'ui.dart';
 
 class PostsScreen extends StatefulWidget {
@@ -19,21 +20,47 @@ class _PostsScreenState extends State<PostsScreen> {
   String search = '';
   String? type;
 
+  /// إعلان كامل بالاختيار بلا كتابة
   Future<void> publish() async {
-    final text = TextEditingController();
-    final ok = await showDialog<bool>(
+    String pick(String key, List<String> items) {
+      final v = widget.me[key];
+      return items.contains(v) ? v as String : items.first;
+    }
+
+    var role = pick('role', roles);
+    var level = pick('level', levels);
+    var time = pick('time', playTimes);
+    var mode = pick('mode', modes);
+    var mic = widget.me['mic'] != false;
+    final ok = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('إعلان جديد'),
-        content: TextField(
-            controller: text,
-            maxLength: 200,
-            maxLines: 3,
-            decoration: const InputDecoration(hintText: 'وقت اللعب، الشروط، الميكرو...')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('نشر')),
-        ],
+      isScrollControlled: true,
+      backgroundColor: navy,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => SizedBox(
+          height: MediaQuery.of(context).size.height * .85,
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+            const Text('إعلان جديد',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 12),
+            Choices(title: 'الرول', icon: 'crosshair', items: roles, value: role,
+                onChanged: (v) => update(() => role = v)),
+            Choices(title: 'المستوى', icon: 'level', items: levels, value: level,
+                onChanged: (v) => update(() => level = v)),
+            Choices(title: 'المود', icon: 'tactics', items: modes, value: mode,
+                onChanged: (v) => update(() => mode = v)),
+            Choices(title: 'وقت اللعب', icon: 'history', items: playTimes, value: time,
+                onChanged: (v) => update(() => time = v)),
+            SwitchListTile(
+                value: mic,
+                title: const Text('الميكرو ضروري'),
+                onChanged: (v) => update(() => mic = v)),
+            GradientButton(
+                label: 'نشر الإعلان',
+                icon: 'send',
+                onPressed: () => Navigator.pop(context, true)),
+          ]),
+        ),
       ),
     );
     if (ok != true || !mounted) return;
@@ -46,13 +73,17 @@ class _PostsScreenState extends State<PostsScreen> {
         'type': squad == null ? 'player' : 'squad',
         'squadId': squad?.id,
         'name': squad == null ? widget.me['name'] : squad['name'],
-        'role': widget.me['role'],
-        'level': widget.me['level'],
+        'role': role,
+        'level': level,
         'country': widget.me['country'],
-        'text': text.text.trim(),
+        'mode': mode,
+        'time': time,
+        'mic': mic,
+        'text': '',
         'createdAt': FieldValue.serverTimestamp(),
         'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(days: 7))),
       });
+      if (mounted) toast(context, 'تنشر الإعلان');
     });
   }
 

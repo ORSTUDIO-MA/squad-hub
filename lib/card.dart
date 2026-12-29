@@ -90,6 +90,9 @@ class PostCard extends StatelessWidget {
           chip(roleIcons[post['role']] ?? 'controller', '${post['role']}'),
           chip('level', '${post['level']}'),
           chip('map_pin', '${post['country']}'),
+          if (post['mode'] != null) chip('tactics', '${post['mode']}'),
+          if (post['time'] != null) chip('history', '${post['time']}'),
+          if (post['mic'] == true) chip('support', 'الميكرو ضروري'),
         ]),
         if (text.isNotEmpty)
           Padding(

@@ -1,53 +1,141 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'data.dart';
+import 'pick.dart';
 import 'ui.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   final Map<String, dynamic>? me;
-  const ProfileScreen({super.key, this.me});
+  final ValueChanged<int>? go;
+  const ProfileScreen({super.key, this.me, this.go});
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  Widget build(BuildContext context) =>
+      me == null ? const EditProfile() : ProfileView(me: me!, go: go);
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  final form = GlobalKey<FormState>();
-  late final fields = {
-    for (final k in ['name', 'gameId', 'country', 'lang'])
-      k: TextEditingController(text: widget.me?[k] as String? ?? ''),
-  };
-  late String role = widget.me?['role'] as String? ?? roles.first;
-  late String level = widget.me?['level'] as String? ?? levels.first;
-
-  static const labels = {
-    'name': 'السمية فاللعبة',
-    'gameId': 'ID ديال اللعبة',
-    'country': 'البلد',
-    'lang': 'اللغة',
-  };
-
+class ProfileView extends StatefulWidget {
+  final Map<String, dynamic> me;
+  final ValueChanged<int>? go;
+  const ProfileView({super.key, required this.me, this.go});
   @override
-  void dispose() {
-    for (final c in fields.values) {
-      c.dispose();
-    }
-    super.dispose();
+  State<ProfileView> createState() => _ProfileViewState();
+}
+
+class _ProfileViewState extends State<ProfileView> {
+  final squadStream =
+      db.collection('squads').where('members', arrayContains: uid).limit(1).snapshots();
+
+  Map<String, dynamic> get me => widget.me;
+  String v(String k) => '${me[k] ?? '—'}';
+
+  Future<void> copy(String text, String done) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) toast(context, done);
   }
 
-  Future<void> save() async {
-    if (!form.currentState!.validate()) return;
-    await guard(context, () async {
-      await db.doc('users/$uid').set({
-        for (final e in fields.entries) e.key: e.value.text.trim(),
-        'role': role,
-        'level': level,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-      // أول مرة: ProfileGate كيبدل الشاشة بوحدو
-      if (mounted && widget.me != null) toast(context, 'تسجل البروفايل');
-    });
+  BoxDecoration box([Color border = line]) => BoxDecoration(
+      color: panel,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: border));
+
+  Widget info(String icon, String title, String value) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: box(),
+        child: Row(children: [
+          AppIcon(icon, size: 30),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(color: muted, fontSize: 12)),
+              Text(value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        ]),
+      );
+
+  Widget pair(Widget a, Widget b) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(children: [
+          Expanded(child: a),
+          const SizedBox(width: 10),
+          Expanded(child: b),
+        ]),
+      );
+
+  Widget header() {
+    final name = v('name');
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF3B1791), Color(0xFF0C0A30)]),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: purple),
+      ),
+      child: Column(children: [
+        Container(
+          width: 104,
+          height: 104,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brand),
+          child: CircleAvatar(
+            radius: 48,
+            backgroundColor: navy,
+            child: Text(name.characters.first.toUpperCase(),
+                style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w900)),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+          ActionChip(
+              avatar: const Icon(Icons.copy, size: 16),
+              label: Text('ID: ${v('gameId')}'),
+              onPressed: () => copy(v('gameId'), 'تنسخ الـ ID')),
+          Chip(label: Text(v('country'))),
+          Chip(avatar: const AppIcon('level', size: 18), label: Text(v('level'))),
+        ]),
+      ]),
+    );
+  }
+
+  Widget squadCard(Map<String, dynamic> squad) {
+    final names = (squad['memberNames'] as Map).values.map((e) => '$e').toList();
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: box(purple),
+      child: Row(children: [
+        const AppIcon('squad', size: 44),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('[${squad['tag']}] ${squad['name']}',
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 4, children: [
+              for (final n in names.take(5))
+                CircleAvatar(
+                    radius: 13,
+                    backgroundColor: line,
+                    child: Text(n.characters.first.toUpperCase(),
+                        style: const TextStyle(fontSize: 12))),
+              if (names.length > 5) Text('+${names.length - 5}'),
+            ]),
+          ]),
+        ),
+        TextButton(onPressed: () => widget.go?.call(2), child: const Text('سكوادي')),
+      ]),
+    );
   }
 
   Future<void> deleteAccount() async {
@@ -82,44 +170,148 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  Widget dropdown(String label, String value, List<String> items, ValueChanged<String> onChanged) =>
-      DropdownButtonFormField<String>(
-        value: value,
-        decoration: InputDecoration(labelText: label),
-        items: [for (final i in items) DropdownMenuItem(value: i, child: Text(i))],
-        onChanged: (v) => setState(() => onChanged(v!)),
-      );
-
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('البروفايل'), actions: [
+        appBar: brandBar(actions: [
           IconButton(
               tooltip: 'خروج',
               icon: const AppIcon('logout'),
               onPressed: () => FirebaseAuth.instance.signOut()),
         ]),
-        body: Form(
-          key: form,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(children: [
-              const AppIcon('profile', size: 88),
-              const SizedBox(height: 16),
-              for (final e in fields.entries)
-                TextFormField(
-                  controller: e.value,
-                  maxLength: 30,
-                  decoration: InputDecoration(labelText: labels[e.key]),
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'ضروري' : null,
-                ),
-              dropdown('الرول', role, roles, (v) => role = v),
-              dropdown('المستوى', level, levels, (v) => level = v),
-              const SizedBox(height: 24),
-              GradientButton(label: 'حفظ', icon: 'save', onPressed: save),
-              if (widget.me != null)
-                TextButton(onPressed: deleteAccount, child: const Text('مسح الحساب')),
-            ]),
+        body: ListView(padding: const EdgeInsets.all(12), children: [
+          header(),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: GradientButton(
+                label: 'تعديل البروفايل',
+                icon: 'draw',
+                onPressed: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => EditProfile(me: me))),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const AppIcon('send', size: 18),
+                label: const Text('شارك البروفايل'),
+                onPressed: () => copy(
+                    '${v('name')} · $gameName ID: ${v('gameId')} · ${v('role')} · ${v('level')}\n'
+                        'https://orstudio-ma.github.io/squad-hub/',
+                    'تنسخ البروفايل، لصقو فين ما بغيتي'),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          pair(info('controller', 'اللعبة', gameName), info('crosshair', 'الرول', v('role'))),
+          pair(info('chat', 'اللغة', v('lang')), info('history', 'وقت اللعب', v('time'))),
+          pair(info('tactics', 'المود المفضل', v('mode')),
+              info('support', 'الميكرو', me['mic'] == false ? 'بلا ميكرو' : 'عندي ميكرو')),
+          StreamBuilder(
+            stream: squadStream,
+            builder: (context, snap) {
+              final docs = snap.data?.docs ?? [];
+              return docs.isEmpty ? const SizedBox() : squadCard(docs.first.data());
+            },
           ),
-        ),
+          const SizedBox(height: 16),
+          TextButton(onPressed: deleteAccount, child: const Text('مسح الحساب')),
+        ]),
+      );
+}
+
+class EditProfile extends StatefulWidget {
+  final Map<String, dynamic>? me;
+  const EditProfile({super.key, this.me});
+  @override
+  State<EditProfile> createState() => _EditProfileState();
+}
+
+class _EditProfileState extends State<EditProfile> {
+  late final name = TextEditingController(text: widget.me?['name'] as String? ?? '');
+  late final gameId = TextEditingController(text: widget.me?['gameId'] as String? ?? '');
+  late String role = pick('role', roles, roles.first);
+  late String level = pick('level', levels, levels.first);
+  late String country = pick('country', countries, countries.first);
+  late String lang = pick('lang', languages, languages.first);
+  late String time = pick('time', playTimes, playTimes.last);
+  late String mode = pick('mode', modes, modes.first);
+  late bool mic = widget.me?['mic'] != false;
+
+  String pick(String key, List<String> items, String fallback) {
+    final value = widget.me?[key];
+    return items.contains(value) ? value as String : fallback;
+  }
+
+  @override
+  void dispose() {
+    name.dispose();
+    gameId.dispose();
+    super.dispose();
+  }
+
+  Future<void> save() async {
+    if (name.text.trim().isEmpty || gameId.text.trim().isEmpty) {
+      toast(context, 'كتب السمية والـ ID');
+      return;
+    }
+    final navigator = Navigator.of(context);
+    final editing = widget.me != null;
+    await guard(context, () async {
+      await db.doc('users/$uid').set({
+        'name': name.text.trim(),
+        'gameId': gameId.text.trim(),
+        'role': role,
+        'level': level,
+        'country': country,
+        'lang': lang,
+        'time': time,
+        'mode': mode,
+        'mic': mic,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (editing) navigator.pop();
+    });
+  }
+
+  Widget choose(String title, String icon, List<String> items, String value,
+          ValueChanged<String> set) =>
+      Choices(
+          title: title,
+          icon: icon,
+          items: items,
+          value: value,
+          onChanged: (v) => setState(() => set(v)));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: brandBar(actions: [
+          if (widget.me == null)
+            IconButton(
+                icon: const AppIcon('logout'), onPressed: () => FirebaseAuth.instance.signOut()),
+        ]),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          TextField(
+              controller: name,
+              maxLength: 30,
+              decoration: const InputDecoration(labelText: 'السمية فاللعبة')),
+          TextField(
+              controller: gameId,
+              maxLength: 20,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'ID ديال اللعبة')),
+          const SizedBox(height: 8),
+          choose('الرول', 'crosshair', roles, role, (v) => role = v),
+          choose('المستوى', 'level', levels, level, (v) => level = v),
+          choose('البلد', 'map_pin', countries, country, (v) => country = v),
+          choose('اللغة', 'chat', languages, lang, (v) => lang = v),
+          choose('وقت اللعب', 'history', playTimes, time, (v) => time = v),
+          choose('المود', 'tactics', modes, mode, (v) => mode = v),
+          SwitchListTile(
+              value: mic,
+              title: const Text('عندي ميكرو'),
+              onChanged: (v) => setState(() => mic = v)),
+          GradientButton(label: 'حفظ', icon: 'save', onPressed: save),
+        ]),
       );
 }

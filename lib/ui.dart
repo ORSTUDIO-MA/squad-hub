@@ -7,7 +7,7 @@ const panel = Color(0xFF12103A);
 const line = Color(0xFF2E2A78);
 const muted = Color(0xFFA3A6C8);
 const brand = LinearGradient(colors: [purple, cyan]);
-const appVersion = 'v4';
+const appVersion = 'v5';
 
 ThemeData appTheme() => ThemeData(
       brightness: Brightness.dark,

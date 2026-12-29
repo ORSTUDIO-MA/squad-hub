@@ -88,7 +88,7 @@ class _HomeShellState extends State<HomeShell> {
       1 => PostsScreen(me: widget.me),
       2 => SquadScreen(me: widget.me),
       3 => ChatTab(go: go),
-      _ => ProfileScreen(me: widget.me),
+      _ => ProfileScreen(me: widget.me, go: go),
     };
     return Scaffold(
       body: page,

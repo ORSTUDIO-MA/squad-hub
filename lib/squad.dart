@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'board.dart';
+import 'chat.dart';
 import 'data.dart';
 import 'ui.dart';
 import 'team.dart';
@@ -129,7 +130,10 @@ class SquadView extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                         builder: (_) =>
-                            ChatScreen(squadRef: squad.reference, name: '${names[uid]}'))),
+                            ChatScreen(
+                                squadRef: squad.reference,
+                                name: '${names[uid]}',
+                                canPin: isLeader))),
               ),
             ),
             const SizedBox(width: 12),

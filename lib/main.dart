@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'chat.dart';
 import 'data.dart';
 import 'firebase_options.dart';
 import 'guest.dart';
@@ -10,7 +11,6 @@ import 'home.dart';
 import 'posts.dart';
 import 'profile.dart';
 import 'squad.dart';
-import 'team.dart';
 import 'ui.dart';
 
 Future<void> main() async {
@@ -87,7 +87,7 @@ class _HomeShellState extends State<HomeShell> {
       0 => HomeScreen(me: widget.me, go: go),
       1 => PostsScreen(me: widget.me),
       2 => SquadScreen(me: widget.me),
-      3 => ChatTab(go: go),
+      3 => ChatList(myName: '${widget.me['name']}', go: go),
       _ => ProfileScreen(me: widget.me, go: go),
     };
     return Scaffold(
@@ -105,43 +105,6 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
   }
-}
-
-class ChatTab extends StatefulWidget {
-  final ValueChanged<int> go;
-  const ChatTab({super.key, required this.go});
-  @override
-  State<ChatTab> createState() => _ChatTabState();
-}
-
-class _ChatTabState extends State<ChatTab> {
-  final stream = db.collection('squads').where('members', arrayContains: uid).limit(1).snapshots();
-
-  @override
-  Widget build(BuildContext context) => StreamBuilder(
-        stream: stream,
-        builder: (context, snap) {
-          if (snap.hasError) return Center(child: Text('${snap.error}'));
-          if (!snap.hasData) return const Loading();
-          if (snap.data!.docs.isEmpty) {
-            return Scaffold(
-              appBar: brandBar(),
-              body: Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const AppIcon('chat', size: 72),
-                  const SizedBox(height: 12),
-                  const Text('الدردشة كتحل ملي تدخل لشي سكواد'),
-                  const SizedBox(height: 16),
-                  GradientButton(label: 'سكوادي', icon: 'squad', onPressed: () => widget.go(2)),
-                ]),
-              ),
-            );
-          }
-          final squad = snap.data!.docs.first;
-          return ChatScreen(
-              squadRef: squad.reference, name: '${(squad['memberNames'] as Map)[uid]}');
-        },
-      );
 }
 
 class LoginScreen extends StatefulWidget {

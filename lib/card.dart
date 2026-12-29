@@ -10,6 +10,7 @@ class PostCard extends StatelessWidget {
   final String actionLabel;
   final String actionIcon;
   final VoidCallback? onAction;
+  final VoidCallback? onMessage;
   const PostCard({
     super.key,
     required this.post,
@@ -17,6 +18,7 @@ class PostCard extends StatelessWidget {
     this.actionLabel = '',
     this.actionIcon = 'join',
     this.onAction,
+    this.onMessage,
   });
 
   static const roleIcons = {
@@ -105,6 +107,9 @@ class PostCard extends StatelessWidget {
           const SizedBox(width: 4),
           Text(timeLeft, style: const TextStyle(color: muted, fontSize: 12)),
           const Spacer(),
+          if (onMessage != null)
+            IconButton(
+                tooltip: 'راسل', onPressed: onMessage, icon: const AppIcon('chat', size: 28)),
           if (onAction != null)
             GradientButton(label: actionLabel, icon: actionIcon, onPressed: onAction),
         ]),

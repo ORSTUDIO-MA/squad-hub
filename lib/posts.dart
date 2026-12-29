@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'card.dart';
+import 'chat.dart';
 import 'data.dart';
 import 'pick.dart';
 import 'ui.dart';
@@ -163,6 +164,10 @@ class _PostsScreenState extends State<PostsScreen> {
                 for (final d in docs)
                   PostCard(
                     post: d.data(),
+                    onMessage: d.id == uid
+                        ? null
+                        : () => openPrivateChat(
+                            context, d.id, '${d['name']}', '${widget.me['name']}'),
                     actionLabel: d.id == uid
                         ? 'حذف'
                         : d['type'] == 'squad'

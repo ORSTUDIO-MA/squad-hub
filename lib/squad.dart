@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'board.dart';
 import 'data.dart';
+import 'ui.dart';
 import 'team.dart';
 
 typedef Squad = DocumentSnapshot<Map<String, dynamic>>;
@@ -59,7 +60,7 @@ class _SquadScreenState extends State<SquadScreen> {
                   controller: tag,
                   maxLength: 5,
                   decoration: const InputDecoration(labelText: 'التاغ')),
-              FilledButton(onPressed: create, child: const Text('فتح')),
+              GradientButton(label: 'فتح السكواد', icon: 'create', onPressed: create),
               const Padding(
                 padding: EdgeInsets.only(top: 24),
                 child: Text('ولا سير للإعلانات وصيفط طلب انضمام.'),
@@ -111,7 +112,7 @@ class SquadView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text('[${squad['tag']}] ${squad['name']}')),
       floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.draw),
+        icon: const AppIcon('tactics'),
         label: const Text('لوحة الخطط'),
         onPressed: () => Navigator.push(
             context, MaterialPageRoute(builder: (_) => BoardScreen(squadRef: squad.reference))),
@@ -122,7 +123,7 @@ class SquadView extends StatelessWidget {
           child: Row(children: [
             Expanded(
               child: FilledButton.icon(
-                icon: const Icon(Icons.chat),
+                icon: const AppIcon('chat'),
                 label: const Text('الدردشة'),
                 onPressed: () => Navigator.push(
                     context,
@@ -134,7 +135,7 @@ class SquadView extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: FilledButton.tonalIcon(
-                icon: const Icon(Icons.event),
+                icon: const AppIcon('calendar'),
                 label: const Text('الجدول'),
                 onPressed: () => Navigator.push(
                     context,
@@ -147,11 +148,11 @@ class SquadView extends StatelessWidget {
         ),
         for (final m in members)
           ListTile(
-            leading: Icon(m == squad['leaderId'] ? Icons.star : Icons.person),
+            leading: AppIcon(m == squad['leaderId'] ? 'crown' : 'profile', size: 32),
             title: Text('${names[m]}'),
             trailing: isLeader && m != uid
                 ? IconButton(
-                    icon: const Icon(Icons.person_remove), onPressed: () => remove(context, m))
+                    icon: const AppIcon('block'), onPressed: () => remove(context, m))
                 : null,
           ),
         if (isLeader)
@@ -162,7 +163,7 @@ class SquadView extends StatelessWidget {
                 ListTile(
                   title: Text('طلب من ${r['name']} (${r['role']})'),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    IconButton(icon: const Icon(Icons.check), onPressed: () => accept(context, r)),
+                    IconButton(icon: const AppIcon('check'), onPressed: () => accept(context, r)),
                     IconButton(
                         icon: const Icon(Icons.close),
                         onPressed: () => guard(context, () => r.reference.delete())),

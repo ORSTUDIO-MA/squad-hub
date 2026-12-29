@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'board.dart';
 import 'card.dart';
 import 'data.dart';
+import 'ui.dart';
 
 class GuestScreen extends StatefulWidget {
   const GuestScreen({super.key});
@@ -47,8 +48,8 @@ class _GuestScreenState extends State<GuestScreen> {
           selectedIndex: index,
           onDestinationSelected: (i) => setState(() => index = i),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.search), label: 'الإعلانات'),
-            NavigationDestination(icon: Icon(Icons.draw), label: 'اللوحة'),
+            NavigationDestination(icon: AppIcon('search'), label: 'الإعلانات'),
+            NavigationDestination(icon: AppIcon('tactics'), label: 'اللوحة'),
           ],
         ),
       );

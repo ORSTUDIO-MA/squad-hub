@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'ui.dart';
 
 const colors = [Colors.red, Colors.blue, Colors.green, Colors.yellow, Colors.white];
 const tools = {
@@ -19,6 +20,12 @@ const tools = {
   'drop': '📦',
   'rally': '🚩',
 };
+Widget toolLabel(String key) {
+  const icons = {'pen': 'draw', 'eraser': 'delete'};
+  final icon = icons[key];
+  return icon == null ? Text(tools[key]!) : AppIcon(icon, size: 20);
+}
+
 const shapes = ['pen', 'arrow', 'line', 'circle'];
 const freePlans = 3;
 
@@ -178,15 +185,15 @@ class _BoardScreenState extends State<BoardScreen> {
           final name = '${(squad['memberNames'] as Map)[uid]}';
           return Scaffold(
             appBar: AppBar(title: Text(locked ? 'اللوحة 🔒' : 'اللوحة'), actions: [
-              IconButton(icon: const Icon(Icons.undo), onPressed: canDraw ? undo : null),
-              IconButton(icon: const Icon(Icons.save), onPressed: savePlan),
+              IconButton(icon: const AppIcon('history'), onPressed: canDraw ? undo : null),
+              IconButton(icon: const AppIcon('save'), onPressed: savePlan),
               if (leader) ...[
-                IconButton(icon: const Icon(Icons.folder_open), onPressed: openPlan),
+                IconButton(icon: const AppIcon('image'), onPressed: openPlan),
                 IconButton(
-                    icon: Icon(locked ? Icons.lock : Icons.lock_open),
+                    icon: AppIcon(locked ? 'lock' : 'unlock'),
                     onPressed: () => guard(
                         context, () => widget.squadRef.update({'boardLocked': !locked}))),
-                IconButton(icon: const Icon(Icons.delete_sweep), onPressed: clear),
+                IconButton(icon: const AppIcon('delete'), onPressed: clear),
               ],
             ]),
             body: Column(children: [
@@ -226,7 +233,7 @@ class _BoardScreenState extends State<BoardScreen> {
               Wrap(alignment: WrapAlignment.center, children: [
                 for (final t in tools.entries)
                   ChoiceChip(
-                    label: Text(t.value),
+                    label: toolLabel(t.key),
                     selected: tool == t.key,
                     onSelected: (_) => setState(() => tool = t.key),
                   ),
@@ -258,7 +265,7 @@ class BoardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF1E2B1E));
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF0D1240));
     final grid = Paint()..color = Colors.white12;
     for (var i = 1; i < 8; i++) {
       final x = size.width * i / 8, y = size.height * i / 8;
@@ -363,7 +370,7 @@ class _DemoBoardState extends State<DemoBoard> {
           for (final t in tools.entries)
             if (t.key != 'eraser')
               ChoiceChip(
-                label: Text(t.value),
+                label: toolLabel(t.key),
                 selected: tool == t.key,
                 onSelected: (_) => setState(() => tool = t.key),
               ),

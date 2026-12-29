@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'ui.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic>? me;
@@ -94,7 +95,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         appBar: AppBar(title: const Text('البروفايل'), actions: [
           IconButton(
               tooltip: 'خروج',
-              icon: const Icon(Icons.logout),
+              icon: const AppIcon('logout'),
               onPressed: () => FirebaseAuth.instance.signOut()),
         ]),
         body: Form(
@@ -102,6 +103,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(children: [
+              const AppIcon('profile', size: 88),
+              const SizedBox(height: 16),
               for (final e in fields.entries)
                 TextFormField(
                   controller: e.value,
@@ -112,7 +115,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               dropdown('الرول', role, roles, (v) => role = v),
               dropdown('المستوى', level, levels, (v) => level = v),
               const SizedBox(height: 24),
-              FilledButton(onPressed: save, child: const Text('حفظ')),
+              GradientButton(label: 'حفظ', icon: 'save', onPressed: save),
               if (widget.me != null)
                 TextButton(onPressed: deleteAccount, child: const Text('مسح الحساب')),
             ]),

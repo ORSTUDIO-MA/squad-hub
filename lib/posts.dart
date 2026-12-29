@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'card.dart';
 import 'data.dart';
+import 'ui.dart';
 
 class PostsScreen extends StatefulWidget {
   final Map<String, dynamic> me;
@@ -16,6 +17,7 @@ class _PostsScreenState extends State<PostsScreen> {
   String? role;
   String? level;
   String search = '';
+  String? type;
 
   Future<void> publish() async {
     final text = TextEditingController();
@@ -77,10 +79,25 @@ class _PostsScreenState extends State<PostsScreen> {
   Widget build(BuildContext context) {
     final blocked = List<String>.from(widget.me['blocked'] as List? ?? []);
     return Scaffold(
-      appBar: AppBar(title: const Text('الإعلانات · $gameName')),
+      appBar: brandBar(),
       floatingActionButton: FloatingActionButton.extended(
-          onPressed: publish, icon: const Icon(Icons.add), label: const Text('إعلان')),
+          onPressed: publish, icon: const AppIcon('create'), label: const Text('إعلان')),
       body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Wrap(spacing: 8, children: [
+            for (final t in const [
+              (null, 'الكل'),
+              ('player', 'لاعبين'),
+              ('squad', 'سكوادات'),
+            ])
+              ChoiceChip(
+                label: Text(t.$2),
+                selected: type == t.$1,
+                onSelected: (_) => setState(() => type = t.$1),
+              ),
+          ]),
+        ),
         Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
           filter('الرولات', role, roles, (v) => role = v),
           filter('المستويات', level, levels, (v) => level = v),
@@ -89,7 +106,8 @@ class _PostsScreenState extends State<PostsScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: TextField(
             decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search), hintText: 'قلب بالسمية ولا البلد'),
+                prefixIcon: Padding(
+                    padding: EdgeInsets.all(10), child: AppIcon('search', size: 20)), hintText: 'قلب بالسمية ولا البلد'),
             onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
           ),
         ),
@@ -106,6 +124,7 @@ class _PostsScreenState extends State<PostsScreen> {
                     !blocked.contains(d.id) &&
                     (role == null || p['role'] == role) &&
                     (level == null || p['level'] == level) &&
+                    (type == null || p['type'] == type) &&
                     '${p['name']} ${p['country']}'.toLowerCase().contains(search);
               }).toList();
               if (docs.isEmpty) return const Center(child: Text('ما كاين حتى إعلان دابا'));
@@ -118,7 +137,7 @@ class _PostsScreenState extends State<PostsScreen> {
                         : d['type'] == 'squad'
                             ? 'طلب انضمام'
                             : '',
-                    actionIcon: d.id == uid ? Icons.delete : Icons.login,
+                    actionIcon: d.id == uid ? 'delete' : 'join',
                     onAction: d.id == uid
                         ? () => guard(context, () => d.reference.delete())
                         : d['type'] == 'squad'

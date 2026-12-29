@@ -1,41 +1,39 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-const neon = Color(0xFF00E95A);
-const muted = Color(0xFF9CA3AF);
-const appVersion = 'v3';
+import 'ui.dart';
 
 /// بطاقة الإعلان
 class PostCard extends StatelessWidget {
   final Map<String, dynamic> post;
   final Widget? menu;
   final String actionLabel;
-  final IconData actionIcon;
+  final String actionIcon;
   final VoidCallback? onAction;
   const PostCard({
     super.key,
     required this.post,
     this.menu,
     this.actionLabel = '',
-    this.actionIcon = Icons.login,
+    this.actionIcon = 'join',
     this.onAction,
   });
 
   static const roleIcons = {
-    'Rusher': Icons.bolt,
-    'Sniper': Icons.gps_fixed,
-    'Support': Icons.health_and_safety,
-    'Leader': Icons.military_tech,
+    'Rusher': 'lightning',
+    'Sniper': 'crosshair',
+    'Support': 'support',
+    'Leader': 'crown',
   };
 
-  Widget chip(IconData icon, String text) => Container(
+  Widget chip(String icon, String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFF1F1F1F),
+          color: const Color(0xFF1C1950),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: neon),
+          AppIcon(icon, size: 16),
           const SizedBox(width: 6),
           Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
         ]),
@@ -55,9 +53,9 @@ class PostCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF141414),
+        color: panel,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: squad ? neon.withOpacity(.45) : const Color(0xFF262626)),
+        border: Border.all(color: squad ? purple : line),
       ),
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -67,12 +65,12 @@ class PostCard extends StatelessWidget {
             height: 48,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: neon.withOpacity(.12),
+              color: cyan.withOpacity(.12),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: neon),
+              border: Border.all(color: cyan),
             ),
             child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                style: const TextStyle(color: neon, fontSize: 22, fontWeight: FontWeight.w900)),
+                style: const TextStyle(color: cyan, fontSize: 22, fontWeight: FontWeight.w900)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -89,9 +87,9 @@ class PostCard extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          chip(roleIcons[post['role']] ?? Icons.sports_esports, '${post['role']}'),
-          chip(Icons.bar_chart, '${post['level']}'),
-          chip(Icons.public, '${post['country']}'),
+          chip(roleIcons[post['role']] ?? 'controller', '${post['role']}'),
+          chip('level', '${post['level']}'),
+          chip('map_pin', '${post['country']}'),
         ]),
         if (text.isNotEmpty)
           Padding(
@@ -105,8 +103,7 @@ class PostCard extends StatelessWidget {
           Text(timeLeft, style: const TextStyle(color: muted, fontSize: 12)),
           const Spacer(),
           if (onAction != null)
-            FilledButton.icon(
-                onPressed: onAction, icon: Icon(actionIcon, size: 18), label: Text(actionLabel)),
+            GradientButton(label: actionLabel, icon: actionIcon, onPressed: onAction),
         ]),
       ]),
     );

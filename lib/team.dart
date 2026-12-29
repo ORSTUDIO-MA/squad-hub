@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'ui.dart';
 
 typedef Ref = DocumentReference<Map<String, dynamic>>;
 
@@ -74,7 +75,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     decoration: const InputDecoration(hintText: 'كتب رسالة', counterText: ''),
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.send), onPressed: send),
+                IconButton(icon: const AppIcon('send'), onPressed: send),
               ]),
             ),
           ]),
@@ -141,12 +142,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             return ListView(children: [
               for (final e in docs)
                 ListTile(
-                  leading: const Icon(Icons.event),
+                  leading: const AppIcon('calendar', size: 32),
                   title: Text('${e['title']}'),
                   subtitle: Text(when((e['at'] as Timestamp).toDate())),
                   trailing: widget.leader
                       ? IconButton(
-                          icon: const Icon(Icons.delete),
+                          icon: const AppIcon('delete'),
                           onPressed: () => guard(context, () => e.reference.delete()))
                       : null,
                 ),

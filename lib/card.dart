@@ -81,9 +81,7 @@ class PostCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       clipBehavior: Clip.antiAlias,
       decoration: Perks.rank(owner) >= 2
-          ? cardBox(planColors[Perks.of(owner)]!).copyWith(boxShadow: [
-              BoxShadow(color: planColors[Perks.of(owner)]!.withOpacity(.4), blurRadius: 14)
-            ])
+          ? cardBox(planColors[Perks.of(owner)]!)
           : cardBox(squad ? purple : const Color(0xFF145A8A)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(

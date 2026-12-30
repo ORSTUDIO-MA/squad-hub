@@ -107,19 +107,23 @@ class SquadCard extends StatelessWidget {
 /// لائحة السكوادات مع طلب الانضمام
 class SquadDirectory extends StatefulWidget {
   final Map<String, dynamic> me;
-  const SquadDirectory({super.key, required this.me});
+  /// يلا جا البحث من برا ما كنبينوش الخانة
+  final String? query;
+  final String? goal;
+  const SquadDirectory({super.key, required this.me, this.query, this.goal});
   @override
   State<SquadDirectory> createState() => _SquadDirectoryState();
 }
 
 class _SquadDirectoryState extends State<SquadDirectory> {
-  final stream = db.collection('squads').limit(50).snapshots();
+  final stream = db.collection('squads').limit(30).snapshots();
   String search = '';
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        const SectionTitle('search', 'قلب على سكواد'),
-        Padding(
+        if (widget.query == null) const SectionTitle('search', 'قلب على سكواد'),
+        if (widget.query == null)
+          Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: TextField(
               onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
@@ -132,7 +136,9 @@ class _SquadDirectoryState extends State<SquadDirectory> {
             final docs = (snap.data?.docs ?? [])
                 .where((d) =>
                     !(d['members'] as List).contains(uid) &&
-                    '${d['name']} ${d['tag']}'.toLowerCase().contains(search))
+                    (widget.goal == null ||
+                        (d.data()['goals'] as List? ?? []).contains(widget.goal)) &&
+                    '${d['name']} ${d['tag']}'.toLowerCase().contains(widget.query ?? search))
                 .toList()
               ..sort((a, b) =>
                   Perks.rank('${b['leaderId']}').compareTo(Perks.rank('${a['leaderId']}')));

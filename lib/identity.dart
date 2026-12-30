@@ -114,8 +114,7 @@ class PlayerHero extends StatelessWidget {
               size: 112);
           return Container(
             clipBehavior: Clip.antiAlias,
-            decoration: cardBox(color).copyWith(
-                boxShadow: [BoxShadow(color: color.withOpacity(.3), blurRadius: 18)]),
+            decoration: cardBox(color),
             child: Column(children: [
               Cover(
                 gradient: bannerGradient(id, data['banner']),

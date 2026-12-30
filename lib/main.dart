@@ -120,7 +120,7 @@ class _HomeShellState extends State<HomeShell> {
       };
 
   NavigationDestination item(String icon, String label, [Widget Function(Widget)? wrap]) {
-    final normal = Opacity(opacity: .55, child: AppIcon(icon, size: 26));
+    final normal = AppIcon(icon, size: 26, faded: true);
     final selected = AppIcon(icon, size: 28);
     return NavigationDestination(
         icon: wrap?.call(normal) ?? normal,

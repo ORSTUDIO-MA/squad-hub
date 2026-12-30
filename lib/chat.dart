@@ -67,10 +67,11 @@ class ChatBackground extends StatelessWidget {
         child: Stack(children: [
           const Center(
             child: IgnorePointer(
-              child: Opacity(
-                opacity: .07,
-                child: Image(image: AssetImage('assets/logo.png'), width: 260, height: 260),
-              ),
+              child: Image(
+                  image: AssetImage('assets/logo.png'),
+                  width: 260,
+                  height: 260,
+                  opacity: AlwaysStoppedAnimation(.07)),
             ),
           ),
           Positioned.fill(child: child),
@@ -521,8 +522,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     height: 48,
                     decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: brand,
-                        boxShadow: [BoxShadow(color: Color(0x807B2FF7), blurRadius: 12)]),
+                        gradient: brand),
                     child: const Icon(Icons.send_rounded, color: Colors.white),
                   ),
                 ),

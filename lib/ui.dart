@@ -7,7 +7,7 @@ const panel = Color(0xFF12103A);
 const line = Color(0xFF2E2A78);
 const muted = Color(0xFFA3A6C8);
 const brand = LinearGradient(colors: [purple, cyan]);
-const appVersion = 'V1.10.0';
+const appVersion = 'V1.11.0';
 
 ThemeData appTheme() => ThemeData(
       brightness: Brightness.dark,
@@ -32,10 +32,13 @@ ThemeData appTheme() => ThemeData(
 class AppIcon extends StatelessWidget {
   final String name;
   final double size;
-  const AppIcon(this.name, {super.key, this.size = 24});
+  final bool faded;
+  const AppIcon(this.name, {super.key, this.size = 24, this.faded = false});
   @override
   Widget build(BuildContext context) => Image.asset('assets/i/$name.png',
-      width: size, height: size, filterQuality: FilterQuality.medium);
+      width: size,
+      height: size,
+      opacity: faded ? const AlwaysStoppedAnimation(.55) : null);
 }
 
 class Wordmark extends StatelessWidget {
@@ -104,7 +107,6 @@ class IconTile extends StatelessWidget {
           gradient: const LinearGradient(colors: [Color(0xFF241066), Color(0xFF0D1440)]),
           borderRadius: BorderRadius.circular(size * .3),
           border: Border.all(color: purple),
-          boxShadow: const [BoxShadow(color: Color(0x667B2FF7), blurRadius: 14)],
         ),
         child: AppIcon(name, size: size * .68),
       );

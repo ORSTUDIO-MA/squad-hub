@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'card.dart';
 import 'data.dart';
 import 'player.dart';
+import 'posts.dart';
 import 'support.dart';
 import 'perks.dart';
 import 'tournaments.dart';
@@ -25,6 +26,11 @@ class _HomeScreenState extends State<HomeScreen> {
       db.collection('posts').orderBy('createdAt', descending: true).limit(10).snapshots();
 
   final newsStream = db.doc('config/announcement').snapshots();
+
+  void openAds() => Navigator.push(
+      context,
+      MaterialPageRoute(
+          builder: (_) => Scaffold(appBar: brandBar(), body: PostsScreen(me: widget.me))));
 
   Widget squadCard(Map<String, dynamic>? squad) => Container(
         margin: const EdgeInsets.all(12),
@@ -113,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Text('إعلانات جديدة',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const Spacer(),
-              TextButton(onPressed: () => widget.go(1), child: const Text('عرض الكل')),
+              TextButton(onPressed: openAds, child: const Text('الكل · نشر إعلان')),
             ]),
           ),
           StreamBuilder(
@@ -137,7 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onProfile: () => openPlayer(context, d.id, '${widget.me['name']}'),
                     actionLabel: 'التفاصيل',
                     actionIcon: 'search',
-                    onAction: () => widget.go(1),
+                    onAction: openAds,
                   ),
               ]);
             },

@@ -243,10 +243,13 @@ class _PostsScreenState extends State<PostsScreen> {
                         .compareTo(a['createdAt'] as Timestamp? ?? now);
               });
               if (docs.isEmpty) return const Center(child: Text('ما كاين حتى إعلان دابا'));
-              return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
-                const SponsorCard(),
-                for (final d in docs)
-                  PostCard(
+              return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 90),
+                  itemCount: docs.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == 0) return const SponsorCard();
+                    final d = docs[index - 1];
+                    return PostCard(
                     owner: d.id,
                     post: d.data(),
                     onProfile: () => openPlayer(context, d.id, '${widget.me['name']}'),
@@ -288,8 +291,8 @@ class _PostsScreenState extends State<PostsScreen> {
                               PopupMenuItem(value: 'block', child: Text('حظر')),
                             ],
                           ),
-                  ),
-              ]);
+                  );
+                  });
             },
           ),
         ),

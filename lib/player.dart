@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'avatar.dart';
 import 'chat.dart';
 import 'data.dart';
 import 'squads_hub.dart';
-import 'perks.dart';
 import 'social.dart';
+import 'identity.dart';
 import 'ui.dart';
 
 /// بروفايل لاعب آخر
@@ -34,7 +33,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
             final p = snap.data!.data();
             if (p == null) return const Center(child: Text('هاد الحساب ما بقاش'));
             final name = '${p['name']}';
-            final traits = List<String>.from(p['traits'] as List? ?? []);
             Widget tile(String icon, String title, Object? value) => Container(
                   padding: const EdgeInsets.all(12),
                   decoration: cardBox(),
@@ -49,41 +47,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ]),
                 );
             return ListView(padding: const EdgeInsets.all(12), children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: heroBox(),
-                child: Column(children: [
-                  Avatar(
-                      id: widget.id,
-                      frame: p['frame'] as String?,
-                      name: name,
-                      photo: p['photo'] as String?,
-                      size: 120),
-                  const SizedBox(height: 10),
-                  PlanName(widget.id, name,
-                      center: true,
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-                  Text('$gameName ID: ${p['gameId']}', style: const TextStyle(color: cyan)),
-                  const SizedBox(height: 4),
-                  OnlineDot(isOnline(p['lastSeen'])),
-                  const SizedBox(height: 8),
-                  Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-                    for (final t in traits) Chip(label: Text(t)),
-                  ]),
-                ]),
-              ),
+              PlayerHero(
+                  id: widget.id,
+                  data: p,
+                  extra: Text('$gameName ID: ${p['gameId']}',
+                      style: const TextStyle(color: cyan))),
               const SizedBox(height: 10),
               GridView.count(
-                crossAxisCount: 2,
-                childAspectRatio: 1.5,
+                crossAxisCount: 3,
+                childAspectRatio: 1.1,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
-                  tile('crosshair', 'الرول', p['role']),
-                  tile('level', 'المستوى', p['level']),
-                  tile('map_pin', 'البلد', p['country']),
                   tile('chat', 'اللغة', p['lang']),
                   tile('history', 'وقت اللعب', p['time']),
                   tile('tactics', 'المود', p['mode']),

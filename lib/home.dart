@@ -59,10 +59,6 @@ class _HomeScreenState extends State<HomeScreen> {
               tooltip: 'الدعم',
               onPressed: () => openSupportChat(context),
               icon: const SupportBadge(child: AppIcon('support', size: 28))),
-          IconButton(
-              tooltip: 'البروفايل',
-              onPressed: () => widget.go(4),
-              icon: const AppIcon('profile', size: 28)),
         ]),
         body: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
           Padding(

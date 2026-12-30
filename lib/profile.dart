@@ -11,6 +11,7 @@ import 'pick.dart';
 import 'plans.dart';
 import 'perks.dart';
 import 'social.dart';
+import 'identity.dart';
 import 'ui.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -74,74 +75,40 @@ class _ProfileViewState extends State<ProfileView> {
         ]),
       );
 
-  Widget header() {
-    final name = v('name');
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF3B1791), Color(0xFF0C0A30)]),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: purple),
-      ),
-      child: Column(children: [
-        GestureDetector(
-          onTap: () => changePhoto(context),
-          child: Stack(alignment: Alignment.bottomRight, children: [
-            Avatar(
-                id: uid,
-                frame: me['frame'] as String?,
-                name: name,
-                photo: me['photo'] as String?,
-                size: 120),
-            const CircleAvatar(
-                radius: 18, backgroundColor: purple, child: AppIcon('image', size: 22)),
-          ]),
-        ),
-        TextButton(
-            onPressed: () => changePhoto(context),
-            child: Text(me['photo'] == null ? 'زيد تصويرتك' : 'بدل التصويرة')),
-        if (me['photo'] != null)
-          TextButton(
-              onPressed: () => guard(context,
-                  () => db.doc('users/$uid').update({'photo': FieldValue.delete()})),
-              child: const Text('حيد التصويرة', style: TextStyle(color: muted))),
-        const SizedBox(height: 10),
-        PlanName(uid, name,
-            center: true,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-        if (Perks.rank(uid) >= 2)
-          Wrap(spacing: 10, alignment: WrapAlignment.center, children: [
-            for (final f in frames.entries)
-              GestureDetector(
-                onTap: () =>
-                    guard(context, () => db.doc('users/$uid').update({'frame': f.key})),
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(colors: f.value),
-                      border: Border.all(
-                          color: me['frame'] == f.key ? Colors.white : Colors.transparent,
-                          width: 3)),
-                ),
-              ),
-          ]),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-          ActionChip(
-              avatar: const Icon(Icons.copy, size: 16),
+  Widget header() => Column(children: [
+        PlayerHero(
+          id: uid,
+          data: me,
+          onPhoto: () => changePhoto(context),
+          extra: ActionChip(
+              avatar: const AppIcon('copy', size: 18),
               label: Text('ID: ${v('gameId')}'),
               onPressed: () => copy(v('gameId'), 'تنسخ الـ ID')),
-          Chip(label: Text(v('country'))),
-          Chip(avatar: const AppIcon('level', size: 18), label: Text(v('level'))),
+        ),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          TextButton(
+              onPressed: () => changePhoto(context),
+              child: Text(me['photo'] == null ? 'زيد تصويرتك' : 'بدل التصويرة')),
+          if (me['photo'] != null)
+            TextButton(
+                onPressed: () => guard(context,
+                    () => db.doc('users/$uid').update({'photo': FieldValue.delete()})),
+                child: const Text('حيد التصويرة', style: TextStyle(color: muted))),
         ]),
-      ]),
-    );
-  }
+        Container(
+          decoration: cardBox(gold),
+          child: ListTile(
+            leading: const IconTile('crown', size: 44),
+            title: const Text('خانة المشتركين',
+                style: TextStyle(color: gold, fontWeight: FontWeight.w900)),
+            subtitle: const Text('الإطار، الغلاف والألوان',
+                style: TextStyle(color: muted, fontSize: 12)),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const CustomizeScreen())),
+          ),
+        ),
+      ]);
 
   Widget completion() {
     final done = [
@@ -237,13 +204,6 @@ class _ProfileViewState extends State<ProfileView> {
         body: ListView(padding: const EdgeInsets.all(12), children: [
           header(),
           completion(),
-          if ((me['traits'] as List? ?? []).isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
-                for (final t in me['traits'] as List) Chip(label: Text('$t')),
-              ]),
-            ),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(

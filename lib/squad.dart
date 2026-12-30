@@ -11,6 +11,8 @@ import 'pick.dart';
 import 'player.dart';
 import 'squads_hub.dart';
 import 'social.dart';
+import 'identity.dart';
+import 'perks.dart';
 import 'ui.dart';
 import 'team.dart';
 
@@ -179,19 +181,23 @@ class SquadView extends StatelessWidget {
     final data = squad.data()!;
     final goals = List<String>.from(data['goals'] as List? ?? []);
     final bio = data['bio'] as String? ?? '';
+    final leader = '${data['leaderId']}';
     return Container(
       margin: const EdgeInsets.all(12),
-      padding: const EdgeInsets.all(16),
-      decoration: heroBox(),
+      clipBehavior: Clip.antiAlias,
+      decoration: cardBox(purple),
       child: Column(children: [
-        GestureDetector(
-          onTap: isLeader ? () => changeLogo(context) : null,
-          child: Stack(alignment: Alignment.bottomRight, children: [
-            Avatar(name: '${data['name']}', photo: data['logo'] as String?, size: 110),
-            if (isLeader)
-              const CircleAvatar(
-                  radius: 16, backgroundColor: purple, child: AppIcon('image', size: 20)),
-          ]),
+        Cover(
+          gradient: bannerGradient(leader, data['banner']),
+          avatar: GestureDetector(
+            onTap: isLeader ? () => changeLogo(context) : null,
+            child: Stack(alignment: Alignment.bottomRight, children: [
+              Avatar(name: '${data['name']}', photo: data['logo'] as String?, size: 112),
+              if (isLeader)
+                const CircleAvatar(
+                    radius: 16, backgroundColor: purple, child: AppIcon('image', size: 20)),
+            ]),
+          ),
         ),
         const SizedBox(height: 10),
         Text('${data['name']}',
@@ -224,6 +230,15 @@ class SquadView extends StatelessWidget {
             else if (goals.contains(g))
               Chip(label: Text(g)),
         ]),
+        if (isLeader && Perks.rank(uid) >= 2)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Swatches(
+                colors: banners,
+                selected: data['banner'] ?? 'brand',
+                onPick: (k) => guard(context, () => squad.reference.update({'banner': k}))),
+          ),
+        const SizedBox(height: 14),
       ]),
     );
   }
@@ -462,6 +477,12 @@ class _RosterState extends State<Roster> {
           final data = {for (final d in snap.data ?? []) d.id: d.data()};
           return Column(children: [
             SectionTitle('squad', 'الأعضاء (${widget.members.length})'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                  '🟢 ${data.values.where((p) => isOnline(p?['lastSeen'])).length} متصلين دابا',
+                  style: const TextStyle(color: muted)),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 9),
               child: Row(children: [

@@ -53,6 +53,35 @@ Future<void> openPrivateChat(
   });
 }
 
+/// خلفية الدردشة: ألوان Squad Hub واللوغو
+class ChatBackground extends StatelessWidget {
+  final Widget child;
+  const ChatBackground({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: const BoxDecoration(
+            gradient: RadialGradient(
+                center: Alignment.topRight,
+                radius: 1.6,
+                colors: [Color(0xFF241060), navy])),
+        child: Stack(children: [
+          const Center(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: .07,
+                child: Image(image: AssetImage('assets/logo.png'), width: 260, height: 260),
+              ),
+            ),
+          ),
+          Positioned.fill(child: child),
+        ]),
+      );
+}
+
+const chatBar = BoxDecoration(
+    gradient: LinearGradient(colors: [Color(0xFF3B1791), Color(0xFF0B3A6E)]),
+    border: Border(bottom: BorderSide(color: cyan, width: 1.5)));
+
 class ChatScreen extends StatefulWidget {
   final Room squadRef;
   final String name;
@@ -235,6 +264,18 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  final faces = <String, Future<DocumentSnapshot<Map<String, dynamic>>>>{};
+
+  Widget face(String id, String name) => FutureBuilder(
+        future: faces.putIfAbsent(id, () => db.doc('users/$id').get()),
+        builder: (context, snap) => Avatar(
+            id: id,
+            name: name,
+            photo: snap.data?.data()?['photo'] as String?,
+            frame: snap.data?.data()?['frame'] as String?,
+            size: 32),
+      );
+
   Widget bubble(Msg m, bool read) {
     final data = m.data();
     final mine = data['uid'] == uid;
@@ -253,16 +294,24 @@ class _ChatScreenState extends State<ChatScreen> {
           crossAxisAlignment: mine ? CrossAxisAlignment.start : CrossAxisAlignment.end,
           children: [
             Container(
-              constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .78),
+              constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .72),
               margin: const EdgeInsets.only(top: 6),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(
                 gradient: mine
-                    ? const LinearGradient(colors: [Color(0xFF6A23E0), Color(0xFF2563C9)])
+                    ? const LinearGradient(colors: [purple, Color(0xFF127FC4)])
                     : null,
                 color: mine ? null : panel,
-                borderRadius: BorderRadius.circular(18),
-                border: mine ? null : Border.all(color: line),
+                borderRadius: BorderRadiusDirectional.only(
+                  topStart: const Radius.circular(20),
+                  topEnd: const Radius.circular(20),
+                  bottomStart: Radius.circular(mine ? 4 : 20),
+                  bottomEnd: Radius.circular(mine ? 20 : 4),
+                ),
+                border: mine
+                    ? null
+                    : Border.all(
+                        color: planColors[Perks.of('${data['uid']}')] ?? line, width: 1.2),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (!mine && !widget.dm)
@@ -355,7 +404,17 @@ class _ChatScreenState extends State<ChatScreen> {
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(color: muted, fontSize: 12)),
                           ),
-                        bubble(m, read),
+                        if (widget.dm || m['uid'] == uid)
+                          bubble(m, read)
+                        else
+                          Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Flexible(child: bubble(m, read)),
+                                const SizedBox(width: 6),
+                                face('${m['uid']}', '${m['name']}'),
+                              ]),
                       ]);
                     },
                   );
@@ -390,13 +449,24 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
+          flexibleSpace: Container(decoration: chatBar),
           title: Row(children: [
             AppIcon(widget.dm ? 'profile' : 'squad', size: 30),
             const SizedBox(width: 10),
-            Expanded(child: Text(widget.title, overflow: TextOverflow.ellipsis)),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(widget.title,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                const Text('SQUAD HUB',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(fontSize: 10, letterSpacing: 2, color: cyan)),
+              ]),
+            ),
           ]),
         ),
-        body: SafeArea(
+        body: ChatBackground(
+          child: SafeArea(
           child: Column(children: [
             StreamBuilder(
               stream: pinned,
@@ -443,10 +513,23 @@ class _ChatScreenState extends State<ChatScreen> {
                     decoration: const InputDecoration(hintText: 'كتب رسالة', counterText: ''),
                   ),
                 ),
-                IconButton(icon: const AppIcon('send', size: 30), onPressed: send),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: send,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: brand,
+                        boxShadow: [BoxShadow(color: Color(0x807B2FF7), blurRadius: 12)]),
+                    child: const Icon(Icons.send_rounded, color: Colors.white),
+                  ),
+                ),
               ]),
             ),
           ]),
+        ),
         ),
       );
 }
@@ -470,7 +553,12 @@ class _ChatListState extends State<ChatList> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: brandBar(),
-        body: ListView(padding: const EdgeInsets.all(8), children: [
+        body: ChatBackground(
+          child: ListView(padding: const EdgeInsets.all(8), children: [
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text('الدردشة', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+          ),
           StreamBuilder(
             stream: squads,
             builder: (context, snap) {
@@ -486,10 +574,17 @@ class _ChatListState extends State<ChatList> {
                 );
               }
               final squad = docs.first;
-              return Card(
+              return Container(
+                decoration: heroBox(),
                 child: ListTile(
-                  leading: const AppIcon('squad', size: 36),
-                  title: Text('${squad['name']}'),
+                  contentPadding: const EdgeInsets.all(12),
+                  leading: Avatar(
+                      name: '${squad['name']}',
+                      photo: squad.data()['logo'] as String?,
+                      size: 52),
+                  title: Text('${squad['name']}',
+                      style: const TextStyle(fontWeight: FontWeight.w900)),
+                  trailing: const AppIcon('chat', size: 30),
                   subtitle: const Text('دردشة السكواد'),
                   onTap: () => open(ChatScreen(
                       squadRef: squad.reference,
@@ -523,6 +618,7 @@ class _ChatListState extends State<ChatList> {
             },
           ),
         ]),
+        ),
       );
 
   Widget row(Msg room) {

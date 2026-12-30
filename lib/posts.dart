@@ -112,6 +112,7 @@ class _PostsScreenState extends State<PostsScreen> {
         await db.doc('squads/$squadId/requests/$uid').set({
           'name': widget.me['name'],
           'role': widget.me['role'],
+          'at': FieldValue.serverTimestamp(),
         });
         if (mounted) toast(context, 'تصيفط الطلب');
       });

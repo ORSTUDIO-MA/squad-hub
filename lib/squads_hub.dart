@@ -183,6 +183,7 @@ class _JoinButtonState extends State<JoinButton> {
         await request.set({
           'name': profile.data()?['name'] ?? widget.me['name'],
           'role': profile.data()?['role'] ?? '—',
+          'at': FieldValue.serverTimestamp(),
         });
       });
 

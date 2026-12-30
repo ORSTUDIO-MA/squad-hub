@@ -196,7 +196,12 @@ class _TournamentEditorState extends State<TournamentEditor> {
     };
     await guard(context, () async {
       if (widget.tournament == null) {
-        await db.collection('tournaments').add({...data, 'status': 'open', 'winner': ''});
+        await db.collection('tournaments').add({
+          ...data,
+          'status': 'open',
+          'winner': '',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
       } else {
         await widget.tournament!.reference.update(data);
       }
@@ -544,7 +549,11 @@ class _RoomFormState extends State<RoomForm> {
       final batch = db.batch();
       for (final t in widget.teams) {
         batch.set(t.reference.collection('secret').doc('room'),
-            {'id': id.text.trim(), 'code': code.text.trim()});
+            {
+              'id': id.text.trim(),
+              'code': code.text.trim(),
+              'at': FieldValue.serverTimestamp()
+            });
       }
       await batch.commit();
       if (mounted) toast(context, 'تصيفط لـ ${widget.teams.length} سكواد');

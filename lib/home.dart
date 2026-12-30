@@ -9,6 +9,7 @@ import 'support.dart';
 import 'perks.dart';
 import 'tournaments.dart';
 import 'menu.dart';
+import 'notify.dart';
 import 'ui.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -63,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) => Scaffold(
         drawer: const AppMenu(),
         appBar: brandBar(
+          actions: [NotifyBell(go: widget.go)],
           leading: Builder(
             builder: (context) => IconButton(
                 tooltip: 'القائمة',

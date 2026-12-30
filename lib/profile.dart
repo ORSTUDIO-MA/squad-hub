@@ -9,6 +9,7 @@ import 'data.dart';
 import 'help.dart';
 import 'pick.dart';
 import 'plans.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -88,7 +89,12 @@ class _ProfileViewState extends State<ProfileView> {
         GestureDetector(
           onTap: () => changePhoto(context),
           child: Stack(alignment: Alignment.bottomRight, children: [
-            Avatar(name: name, photo: me['photo'] as String?, size: 120),
+            Avatar(
+                id: uid,
+                frame: me['frame'] as String?,
+                name: name,
+                photo: me['photo'] as String?,
+                size: 120),
             const CircleAvatar(
                 radius: 18, backgroundColor: purple, child: AppIcon('image', size: 22)),
           ]),
@@ -102,7 +108,27 @@ class _ProfileViewState extends State<ProfileView> {
                   () => db.doc('users/$uid').update({'photo': FieldValue.delete()})),
               child: const Text('حيد التصويرة', style: TextStyle(color: muted))),
         const SizedBox(height: 10),
-        Text(name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+        PlanName(uid, name,
+            center: true,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+        if (Perks.rank(uid) >= 2)
+          Wrap(spacing: 10, alignment: WrapAlignment.center, children: [
+            for (final f in frames.entries)
+              GestureDetector(
+                onTap: () =>
+                    guard(context, () => db.doc('users/$uid').update({'frame': f.key})),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(colors: f.value),
+                      border: Border.all(
+                          color: me['frame'] == f.key ? Colors.white : Colors.transparent,
+                          width: 3)),
+                ),
+              ),
+          ]),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
           ActionChip(
@@ -252,6 +278,23 @@ class _ProfileViewState extends State<ProfileView> {
             },
           ),
           const SizedBox(height: 16),
+          ValueListenableBuilder(
+            valueListenable: Perks.all,
+            builder: (context, _, __) {
+              final plan = Perks.of(uid);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: cardBox(planColors[plan] ?? line),
+                child: ListTile(
+                  leading: Icon(planIcons[plan] ?? Icons.sports_esports,
+                      color: planColors[plan] ?? muted, size: 32),
+                  title: Text('خطتك: ${planTitles[plan]}'),
+                  subtitle:
+                      Text('رسائل اليوم: ${Perks.usedToday} / ${messageLimits[plan]}'),
+                ),
+              );
+            },
+          ),
           GradientButton(
               label: 'الاشتراكات',
               icon: 'crown',

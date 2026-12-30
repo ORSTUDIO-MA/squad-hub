@@ -7,7 +7,7 @@ const panel = Color(0xFF12103A);
 const line = Color(0xFF2E2A78);
 const muted = Color(0xFFA3A6C8);
 const brand = LinearGradient(colors: [purple, cyan]);
-const appVersion = 'V1.5.0';
+const appVersion = 'V1.6.0';
 
 ThemeData appTheme() => ThemeData(
       brightness: Brightness.dark,
@@ -141,14 +141,14 @@ class _SplashState extends State<Splash> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    Future.delayed(const Duration(milliseconds: 700), () {
       if (mounted) setState(() => done = true);
     });
   }
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-        duration: const Duration(milliseconds: 500),
+        duration: const Duration(milliseconds: 250),
         child: done
             ? widget.child
             : const Scaffold(body: Center(child: BrandHeader(logo: 160))),

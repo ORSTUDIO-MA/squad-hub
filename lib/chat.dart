@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'avatar.dart';
 import 'data.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 typedef Room = DocumentReference<Map<String, dynamic>>;
@@ -83,6 +84,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Msg? reply;
   Msg? editing;
   bool showEmojis = false;
+  bool showingTyping = false;
 
   @override
   void initState() {
@@ -94,7 +96,8 @@ class _ChatScreenState extends State<ChatScreen> {
         .snapshots()
         .listen((_) => markRead(), onError: (_) {});
     ticker = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (mounted) setState(() {});
+      // كنعاودو نرسمو غير يلا كان شي حد كيكتب
+      if (mounted && showingTyping) setState(() {});
     });
   }
 
@@ -128,6 +131,11 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty) return;
     final edited = quick == null ? editing : null;
     final answered = reply;
+    final limit = messageLimits[Perks.of(uid)]!;
+    if (editing == null && Perks.usedToday >= limit) {
+      toast(context, 'وصلتي لـ $limit رسالة اليوم. رجع غدا ولا بدل الخطة');
+      return;
+    }
     if (quick == null) input.clear();
     setState(() {
       reply = null;
@@ -139,7 +147,7 @@ class _ChatScreenState extends State<ChatScreen> {
         return;
       }
       final now = Timestamp.now();
-      await messages.add({
+      await sendMessage(context, widget.squadRef, {
         'uid': uid,
         'name': widget.name,
         'text': text,
@@ -258,7 +266,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (!mine && !widget.dm)
-                  Text('${data['name']}',
+                  PlanName('${data['uid']}', '${data['name']}',
                       style: const TextStyle(
                           color: cyan, fontSize: 12, fontWeight: FontWeight.w800)),
                 if (answered != null)
@@ -316,6 +324,7 @@ class _ChatScreenState extends State<ChatScreen> {
               })
               .map((p) => '${p.data()['name']}')
               .toList();
+          showingTyping = writing.isNotEmpty;
           return Column(children: [
             Expanded(
               child: StreamBuilder(
@@ -525,7 +534,7 @@ class _ChatListState extends State<ChatList> {
     return Card(
       child: ListTile(
         leading: UserAvatar(key: ValueKey(other), id: '$other', name: name),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: PlanName('$other', name, style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text('${room['lastText']}', maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: unread
             ? const CircleAvatar(radius: 6, backgroundColor: cyan)

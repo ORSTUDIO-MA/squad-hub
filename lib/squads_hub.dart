@@ -5,6 +5,7 @@ import 'avatar.dart';
 import 'data.dart';
 import 'player.dart';
 import 'squad.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 class SectionTitle extends StatelessWidget {
@@ -47,7 +48,7 @@ class PersonCard extends StatelessWidget {
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           leading: UserAvatar(key: ValueKey(id), id: id, name: name, size: 48),
-          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+          title: PlanName(id, name, style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text(subtitle, style: const TextStyle(color: muted)),
           onTap: onTap,
           trailing: Row(mainAxisSize: MainAxisSize.min, children: actions),
@@ -76,7 +77,7 @@ class SquadCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('[${squad['tag']}] ${squad['name']}',
+              PlanName('${squad['leaderId']}', '[${squad['tag']}] ${squad['name']}',
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               Row(children: [
                 const AppIcon('players', size: 18),
@@ -132,7 +133,9 @@ class _SquadDirectoryState extends State<SquadDirectory> {
                 .where((d) =>
                     !(d['members'] as List).contains(uid) &&
                     '${d['name']} ${d['tag']}'.toLowerCase().contains(search))
-                .toList();
+                .toList()
+              ..sort((a, b) =>
+                  Perks.rank('${b['leaderId']}').compareTo(Perks.rank('${a['leaderId']}')));
             if (docs.isEmpty) {
               return const Padding(
                   padding: EdgeInsets.all(24), child: Text('ما كاين حتى سكواد دابا'));

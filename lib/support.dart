@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 const ticketTypes = ['مشكل تقني', 'مشكل مع لاعب', 'الحساب', 'اقتراح'];
@@ -121,7 +122,9 @@ class TicketTile extends StatelessWidget {
     return Card(
       child: ListTile(
         leading: Badge(isLabelVisible: fresh, child: const AppIcon('support', size: 30)),
-        title: Text(admin ? '${t['name']} · ${t['type']}' : '${t['type']}'),
+        title: admin
+            ? PlanName('${t['from']}', '${t['name']} · ${t['type']}')
+            : Text('${t['type']}'),
         subtitle: Text('${t['lastText']}', maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: Text('${ticketStatus[t['status']] ?? ''}\n${ticketTime(t['lastAt'])}',
             textAlign: TextAlign.end, style: const TextStyle(color: muted, fontSize: 11)),

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'avatar.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 /// بطاقة الإعلان
@@ -13,8 +14,10 @@ class PostCard extends StatelessWidget {
   final VoidCallback? onAction;
   final VoidCallback? onMessage;
   final VoidCallback? onProfile;
+  final String? owner;
   const PostCard({
     super.key,
+    this.owner,
     required this.post,
     this.menu,
     this.actionLabel = '',
@@ -77,7 +80,11 @@ class PostCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       clipBehavior: Clip.antiAlias,
-      decoration: cardBox(squad ? purple : const Color(0xFF145A8A)),
+      decoration: Perks.rank(owner) >= 2
+          ? cardBox(planColors[Perks.of(owner)]!).copyWith(boxShadow: [
+              BoxShadow(color: planColors[Perks.of(owner)]!.withOpacity(.4), blurRadius: 14)
+            ])
+          : cardBox(squad ? purple : const Color(0xFF145A8A)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.all(14),
@@ -89,13 +96,11 @@ class PostCard extends StatelessWidget {
           child: Row(children: [
             GestureDetector(
                 onTap: onProfile,
-                child: Avatar(name: name, photo: post['photo'] as String?, size: 56)),
+                child: Avatar(id: owner, name: name, photo: post['photo'] as String?, size: 56)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                PlanName(owner, name,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                 Text(squad ? 'سكواد كيقلب على لاعب' : 'لاعب كيقلب على سكواد',
                     style: const TextStyle(color: cyan, fontSize: 12)),

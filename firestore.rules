@@ -14,6 +14,21 @@ service cloud.firestore {
         && request.auth.token.get('email', '') == 'ADMIN_EMAIL'
         && request.auth.token.get('email_verified', false) == true;
     }
+    // الحد اليومي ديال الرسائل
+    function today() {
+      return request.time.year() * 10000 + request.time.month() * 100 + request.time.day();
+    }
+    function dailyLimit() {
+      let path = /databases/$(database)/documents/plans/$(me());
+      let plan = exists(path)
+        && (get(path).data.get('until', null) == null || get(path).data.until > request.time)
+        ? get(path).data.plan : 'free';
+      return plan == 'plus' ? 5000 : (plan == 'premium' ? 500 : 100);
+    }
+    function counted(id) {
+      let u = getAfter(/databases/$(database)/documents/usage/$(me())).data;
+      return u.msg == id && u.at == request.time && u.day == today() && u.count <= dailyLimit();
+    }
     function hasProfile() {
       return exists(/databases/$(database)/documents/users/$(me()));
     }
@@ -107,7 +122,8 @@ service cloud.firestore {
 
       match /messages/{id} {
         allow read: if signedIn() && me() in squad(squadId).members;
-        allow create: if signedIn() && me() in squad(squadId).members && validMessage();
+        allow create: if signedIn() && me() in squad(squadId).members && validMessage()
+          && counted(id);
         allow update: if signedIn() && me() in squad(squadId).members
           && (ownEdit() || ownReaction()
               || (squad(squadId).leaderId == me() && onlyPin()));
@@ -152,7 +168,7 @@ service cloud.firestore {
       match /messages/{id} {
         allow read: if signedIn() && me() in room().members;
         allow create: if signedIn() && me() in room().members && validMessage()
-          && notBlocked(room().members);
+          && notBlocked(room().members) && counted(id);
         allow update: if signedIn() && me() in room().members && (ownEdit() || ownReaction());
         allow delete: if signedIn() && me() in room().members && resource.data.uid == me();
       }
@@ -161,6 +177,22 @@ service cloud.firestore {
         allow read: if signedIn() && me() in room().members;
         allow write: if signedIn() && id == me() && me() in room().members;
       }
+    }
+
+    // الخطط: غير الأدمين اللي يقدر يعطيها
+    match /plans/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /usage/{id} {
+      allow get: if signedIn() && id == me();
+      allow create: if signedIn() && id == me() && request.resource.data.at == request.time
+        && request.resource.data.day == today() && request.resource.data.count == 1;
+      allow update: if signedIn() && id == me() && request.resource.data.at == request.time
+        && request.resource.data.day == today()
+        && request.resource.data.count
+             == (resource.data.day == today() ? resource.data.count + 1 : 1);
     }
 
     match /invites/{id} {

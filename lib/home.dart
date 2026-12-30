@@ -5,6 +5,7 @@ import 'card.dart';
 import 'data.dart';
 import 'player.dart';
 import 'support.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -83,6 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
+          const SponsorCard(),
           StreamBuilder(
             stream: squadStream,
             builder: (context, snap) {
@@ -117,6 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
               return Column(children: [
                 for (final d in docs)
                   PostCard(
+                    owner: d.id,
                     post: d.data(),
                     onProfile: () => openPlayer(context, d.id, '${widget.me['name']}'),
                     actionLabel: 'التفاصيل',

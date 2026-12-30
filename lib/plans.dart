@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'data.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 const gold = Color(0xFFFFC83D);
@@ -97,7 +99,11 @@ class PlanCard extends StatelessWidget {
               // الأداء مازال ما تربطش
               OutlinedButton(
                   onPressed: null,
-                  child: Text(plan.price == 0 ? 'الخطة ديالك' : 'غير متوفر حالياً')),
+                  child: Text(plan.name.toLowerCase() == Perks.of(uid)
+                      ? 'الخطة ديالك'
+                      : plan.price == 0
+                          ? 'مجانية'
+                          : 'غير متوفر حالياً')),
             ]),
           ),
         ]),

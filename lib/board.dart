@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 const colors = [Colors.red, Colors.blue, Colors.green, Colors.yellow, Colors.white];
@@ -27,7 +28,6 @@ Widget toolLabel(String key) {
 }
 
 const shapes = ['pen', 'arrow', 'line', 'circle'];
-const freePlans = 3;
 
 /// النقط كتسجل بين 0 و 1 باش اللوحة تبان بحال بحال فكل تيليفون
 class BoardScreen extends StatefulWidget {
@@ -119,8 +119,9 @@ class _BoardScreenState extends State<BoardScreen> {
     await guard(context, () async {
       final saved = await plans.get();
       if (!mounted) return;
-      if (saved.docs.length >= freePlans) {
-        toast(context, 'وصلتي لـ $freePlans خطط');
+      final max = boardLimits[Perks.of(uid)]!;
+      if (saved.docs.length >= max) {
+        toast(context, 'وصلتي لـ $max خطط');
         return;
       }
       await plans.add({

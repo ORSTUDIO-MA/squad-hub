@@ -5,33 +5,50 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'data.dart';
+import 'perks.dart';
 import 'ui.dart';
+
+final _decoded = <String, Uint8List?>{};
+
+/// كنفكو التصويرة مرة وحدة
+Uint8List? photoBytes(String photo) => _decoded.putIfAbsent(photo, () {
+      try {
+        return base64Decode(photo);
+      } on FormatException {
+        return null;
+      }
+    });
 
 /// دائرة فيها التصويرة، ولا أول حرف
 class Avatar extends StatelessWidget {
   final String name;
   final String? photo;
   final double size;
-  const Avatar({super.key, required this.name, this.photo, this.size = 44});
+  final String? id;
+  final String? frame;
+  const Avatar(
+      {super.key, required this.name, this.photo, this.size = 44, this.id, this.frame});
+
+  Gradient ring() {
+    final plan = Perks.of(id);
+    if (planRank[plan]! >= 2) {
+      final colors = frames[frame] ?? frames[plan == 'plus' ? 'violet' : 'gold']!;
+      return LinearGradient(colors: colors);
+    }
+    return brand;
+  }
 
   @override
   Widget build(BuildContext context) {
-    Uint8List? bytes;
-    if (photo != null && photo!.isNotEmpty) {
-      try {
-        bytes = base64Decode(photo!);
-      } on FormatException {
-        bytes = null;
-      }
-    }
+    final bytes = photo == null || photo!.isEmpty ? null : photoBytes(photo!);
     final letter = Center(
         child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
             style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w900)));
     return Container(
       width: size,
       height: size,
-      padding: const EdgeInsets.all(2),
-      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brand),
+      padding: EdgeInsets.all(Perks.rank(id) >= 2 ? 4 : 2),
+      decoration: BoxDecoration(shape: BoxShape.circle, gradient: ring()),
       child: ClipOval(
         child: ColoredBox(
           color: navy,
@@ -69,6 +86,8 @@ class _UserAvatarState extends State<UserAvatar> {
         future: user,
         builder: (context, snap) => Avatar(
             name: widget.name,
+            id: widget.id,
+            frame: snap.data?.data()?['frame'] as String?,
             photo: snap.data?.data()?['photo'] as String?,
             size: widget.size),
       );

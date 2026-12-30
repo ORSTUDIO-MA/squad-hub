@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'chat.dart';
 import 'data.dart';
 import 'firebase_options.dart';
 import 'guest.dart';
+import 'perks.dart';
 import 'home.dart';
 import 'posts.dart';
 import 'profile.dart';
@@ -17,6 +19,11 @@ import 'ui.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // كنخزنو المعطيات فالتيليفون باش تبان دغيا
+  try {
+    db.settings = const Settings(persistenceEnabled: true);
+  } catch (_) {}
+  Perks.start();
   runApp(const App());
 }
 
@@ -97,7 +104,19 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int index = 0;
-  void go(int i) => setState(() => index = i);
+  final opened = <int>{0};
+  void go(int i) => setState(() {
+        index = i;
+        opened.add(i);
+      });
+
+  Widget page(int i) => switch (i) {
+        0 => HomeScreen(me: widget.me, go: go),
+        1 => PostsScreen(me: widget.me),
+        2 => SquadScreen(me: widget.me),
+        3 => ChatList(myName: '${widget.me['name']}', go: go),
+        _ => ProfileScreen(me: widget.me, go: go),
+      };
 
   NavigationDestination item(String icon, String label, [Widget Function(Widget)? wrap]) {
     final normal = Opacity(opacity: .55, child: AppIcon(icon, size: 26));
@@ -110,15 +129,11 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final page = switch (index) {
-      0 => HomeScreen(me: widget.me, go: go),
-      1 => PostsScreen(me: widget.me),
-      2 => SquadScreen(me: widget.me),
-      3 => ChatList(myName: '${widget.me['name']}', go: go),
-      _ => ProfileScreen(me: widget.me, go: go),
-    };
     return Scaffold(
-      body: page,
+      // الصفحات اللي تحلات كتبقى، ما كتعاودش تحمل
+      body: IndexedStack(index: index, children: [
+        for (var i = 0; i < 5; i++) opened.contains(i) ? page(i) : const SizedBox(),
+      ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: go,

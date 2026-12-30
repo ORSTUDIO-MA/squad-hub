@@ -10,6 +10,7 @@ import 'pick.dart';
 import 'squad.dart';
 import 'player.dart';
 import 'squads_hub.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 class PostsScreen extends StatefulWidget {
@@ -20,7 +21,7 @@ class PostsScreen extends StatefulWidget {
 }
 
 class _PostsScreenState extends State<PostsScreen> {
-  final stream = db.collection('posts').orderBy('createdAt', descending: true).limit(100).snapshots();
+  final stream = db.collection('posts').orderBy('createdAt', descending: true).limit(40).snapshots();
   final leading = db.collection('squads').where('leaderId', isEqualTo: uid).limit(1).snapshots();
   Squad? mySquad;
   StreamSubscription? leadingSub;
@@ -232,10 +233,21 @@ class _PostsScreenState extends State<PostsScreen> {
                     (type == null || p['type'] == type) &&
                     '${p['name']} ${p['country']}'.toLowerCase().contains(search);
               }).toList();
+              // إعلانات Premium و Plus كيبانو هوما اللولين
+              docs.sort((a, b) {
+                final byPlan = (Perks.rank(b.id) >= 2 ? Perks.rank(b.id) : 0)
+                    .compareTo(Perks.rank(a.id) >= 2 ? Perks.rank(a.id) : 0);
+                return byPlan != 0
+                    ? byPlan
+                    : (b['createdAt'] as Timestamp? ?? now)
+                        .compareTo(a['createdAt'] as Timestamp? ?? now);
+              });
               if (docs.isEmpty) return const Center(child: Text('ما كاين حتى إعلان دابا'));
               return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
+                const SponsorCard(),
                 for (final d in docs)
                   PostCard(
+                    owner: d.id,
                     post: d.data(),
                     onProfile: () => openPlayer(context, d.id, '${widget.me['name']}'),
                     onMessage: d.id == uid

@@ -7,6 +7,7 @@ import 'card.dart';
 import 'data.dart';
 import 'player.dart';
 import 'support.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 /// تأكيد الإيميل وزر لوحة الأدمين فالبروفايل
@@ -118,6 +119,7 @@ class Overview extends StatefulWidget {
 
 class _OverviewState extends State<Overview> {
   final news = TextEditingController();
+  final ad = TextEditingController();
   late Future<List<int>> counts = load();
 
   @override
@@ -131,8 +133,14 @@ class _OverviewState extends State<Overview> {
   @override
   void dispose() {
     news.dispose();
+    ad.dispose();
     super.dispose();
   }
+
+  Future<void> publishAd(String text) => guard(context, () async {
+        await db.doc('config/ad').set({'text': text, 'at': FieldValue.serverTimestamp()});
+        if (mounted) toast(context, text.isEmpty ? 'تحيد الإعلان' : 'تنشر الإعلان');
+      });
 
   Future<List<int>> load() async {
     Future<int> count(Query query) async => (await query.count().get()).count ?? 0;
@@ -192,6 +200,19 @@ class _OverviewState extends State<Overview> {
             publish('');
           },
           child: const Text('حيد الإعلان')),
+      TextField(
+          controller: ad,
+          maxLength: 200,
+          maxLines: 2,
+          decoration:
+              const InputDecoration(labelText: 'إعلان تجاري (كيبان غير للخطة المجانية)')),
+      GradientButton(label: 'نشر', icon: 'send', onPressed: () => publishAd(ad.text.trim())),
+      TextButton(
+          onPressed: () {
+            ad.clear();
+            publishAd('');
+          },
+          child: const Text('حيد الإعلان التجاري')),
     ]);
   }
 }
@@ -229,6 +250,9 @@ class _TicketsState extends State<Tickets> {
                       d.data()['lastText'] != '' &&
                       (status == null || d.data()['status'] == status))
                   .toList();
+              // أصحاب الخطط عندهم الأولوية
+              docs.sort((a, b) =>
+                  Perks.rank('${b['from']}').compareTo(Perks.rank('${a['from']}')));
               if (docs.isEmpty) return const Center(child: Text('ما كاين والو'));
               return ListView(padding: const EdgeInsets.all(8), children: [
                 for (final d in docs) TicketTile(ticket: d, admin: true),
@@ -358,13 +382,15 @@ class _PlayersState extends State<Players> {
                     final p = d.data();
                     final isBanned = ids.contains(d.id);
                     return ListTile(
-                      leading: Avatar(name: '${p['name']}', photo: p['photo'] as String?),
-                      title: Text('${p['name']}'),
+                      leading: Avatar(id: d.id, name: '${p['name']}', photo: p['photo'] as String?),
+                      title: PlanName(d.id, '${p['name']}'),
                       subtitle: Text('ID: ${p['gameId']} · ${p['country'] ?? ''}'),
                       trailing: PopupMenuButton<String>(
                         icon: isBanned ? const AppIcon('block') : const Icon(Icons.more_vert),
                         onSelected: (action) {
-                          if (action == 'message') {
+                          if (action == 'plan') {
+                            grantPlan(context, d.id, '${p['name']}');
+                          } else if (action == 'message') {
                             openSupportChat(context, player: d.id, name: '${p['name']}');
                           } else if (action == 'photo') {
                             guard(context,
@@ -374,6 +400,7 @@ class _PlayersState extends State<Players> {
                           }
                         },
                         itemBuilder: (_) => [
+                          const PopupMenuItem(value: 'plan', child: Text('عطيه خطة')),
                           const PopupMenuItem(value: 'message', child: Text('راسلو من الدعم')),
                           const PopupMenuItem(value: 'photo', child: Text('حيد التصويرة')),
                           PopupMenuItem(
@@ -460,6 +487,7 @@ class _AdminPostsState extends State<AdminPosts> {
           return ListView(children: [
             for (final d in snap.data?.docs ?? [])
               PostCard(
+                    owner: d.id,
                 post: d.data(),
                 onProfile: () => openPlayer(context, d.id, 'الأدمين'),
                 actionLabel: 'مسح الإعلان',

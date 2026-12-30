@@ -4,6 +4,7 @@ import 'avatar.dart';
 import 'chat.dart';
 import 'data.dart';
 import 'squads_hub.dart';
+import 'perks.dart';
 import 'ui.dart';
 
 /// بروفايل لاعب آخر
@@ -51,10 +52,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: heroBox(),
                 child: Column(children: [
-                  Avatar(name: name, photo: p['photo'] as String?, size: 120),
+                  Avatar(
+                      id: widget.id,
+                      frame: p['frame'] as String?,
+                      name: name,
+                      photo: p['photo'] as String?,
+                      size: 120),
                   const SizedBox(height: 10),
-                  Text(name,
-                      textAlign: TextAlign.center,
+                  PlanName(widget.id, name,
+                      center: true,
                       style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
                   Text('$gameName ID: ${p['gameId']}', style: const TextStyle(color: cyan)),
                   const SizedBox(height: 8),

@@ -29,6 +29,7 @@ class _GuestScreenState extends State<GuestScreen> {
           return ListView(children: [
             for (final d in docs)
               PostCard(
+                    owner: d.id,
                 post: d.data(),
                 actionLabel: 'صاوب حساب باش تنضم',
                 onAction: () => Navigator.pop(context),

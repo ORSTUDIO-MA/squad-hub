@@ -5,6 +5,7 @@ import 'chat.dart';
 import 'data.dart';
 import 'squads_hub.dart';
 import 'perks.dart';
+import 'social.dart';
 import 'ui.dart';
 
 /// بروفايل لاعب آخر
@@ -63,6 +64,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       center: true,
                       style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
                   Text('$gameName ID: ${p['gameId']}', style: const TextStyle(color: cyan)),
+                  const SizedBox(height: 4),
+                  OnlineDot(isOnline(p['lastSeen'])),
                   const SizedBox(height: 8),
                   Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
                     for (final t in traits) Chip(label: Text(t)),
@@ -95,6 +98,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         openPrivateChat(context, widget.id, name, widget.myName)),
                 const SizedBox(height: 8),
                 InviteButton(id: widget.id, name: name),
+                const SizedBox(height: 8),
+                FriendButton(id: widget.id),
                 TextButton(
                     onPressed: () => report(context, 'user/${widget.id}', about: widget.id),
                     child: const Text('بلاغ')),

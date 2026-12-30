@@ -10,6 +10,7 @@ import 'data.dart';
 import 'pick.dart';
 import 'player.dart';
 import 'squads_hub.dart';
+import 'social.dart';
 import 'ui.dart';
 import 'team.dart';
 
@@ -491,6 +492,7 @@ class _RosterState extends State<Roster> {
                   if (m == widget.leaderId) '👑 القائد',
                   if (data[m] != null) '${data[m]['role']} · ${data[m]['level']}',
                   if (data[m]?['mic'] == false) 'بلا ميكرو',
+                  if (isOnline(data[m]?['lastSeen'])) '🟢 متصل',
                 ].join(' · '),
                 highlight: m == widget.leaderId,
                 onTap: () => openPlayer(context, m, widget.myName),

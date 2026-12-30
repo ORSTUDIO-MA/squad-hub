@@ -8,6 +8,7 @@ import 'data.dart';
 import 'player.dart';
 import 'support.dart';
 import 'perks.dart';
+import 'tournaments.dart';
 import 'ui.dart';
 
 /// تأكيد الإيميل وزر لوحة الأدمين فالبروفايل
@@ -188,6 +189,12 @@ class _OverviewState extends State<Overview> {
         },
       ),
       TextButton(onPressed: () => setState(() => counts = load()), child: const Text('تحديث')),
+      OutlinedButton.icon(
+          icon: const AppIcon('crown', size: 20),
+          label: const Text('تسيير البطولات'),
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const TournamentsScreen(admin: true)))),
+      const SizedBox(height: 12),
       TextField(
           controller: news,
           maxLength: 200,

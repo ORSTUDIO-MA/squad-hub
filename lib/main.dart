@@ -14,6 +14,7 @@ import 'home.dart';
 import 'posts.dart';
 import 'profile.dart';
 import 'squad.dart';
+import 'social.dart';
 import 'ui.dart';
 
 Future<void> main() async {
@@ -74,7 +75,7 @@ class _ProfileGateState extends State<ProfileGate> {
           if (!snap.hasData) return const Loading();
           final me = snap.data!.data();
           if (me == null) return const ProfileScreen();
-          return HomeShell(me: me);
+          return Heartbeat(child: HomeShell(me: me));
         },
       );
 }

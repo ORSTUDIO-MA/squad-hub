@@ -10,6 +10,7 @@ import 'help.dart';
 import 'pick.dart';
 import 'plans.dart';
 import 'perks.dart';
+import 'social.dart';
 import 'ui.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -295,6 +296,12 @@ class _ProfileViewState extends State<ProfileView> {
               );
             },
           ),
+          OutlinedButton.icon(
+              icon: const AppIcon('players', size: 20),
+              label: const Text('الأصدقاء ديالي'),
+              onPressed: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const FriendsScreen()))),
+          const SizedBox(height: 8),
           GradientButton(
               label: 'الاشتراكات',
               icon: 'crown',

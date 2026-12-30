@@ -33,13 +33,20 @@ class HelpScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 12),
-          GradientButton(label: 'راسل الدعم', icon: 'support', onPressed: () => newTicket(context)),
+          GradientButton(
+              label: 'دردشة مباشرة مع الدعم',
+              icon: 'chat',
+              onPressed: () => openSupportChat(context)),
+          TextButton(
+              onPressed: () => newTicket(context), child: const Text('فتح تذكرة على مشكل')),
           const SizedBox(height: 12),
           StreamBuilder(
             stream: db.collection('tickets').where('from', isEqualTo: uid).snapshots(),
             builder: (context, snap) {
               if (snap.hasError) return const Text('ما قدرناش نجيبو الرسائل ديالك');
-              final docs = [...?snap.data?.docs];
+              final docs = [
+                ...?snap.data?.docs.where((d) => d.data()['lastText'] != '')
+              ];
               int at(Object? v) => v is Timestamp ? v.millisecondsSinceEpoch : 1 << 52;
               docs.sort((a, b) => at(b.data()['lastAt']).compareTo(at(a.data()['lastAt'])));
               return Column(children: [for (final d in docs) TicketTile(ticket: d)]);

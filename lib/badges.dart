@@ -41,11 +41,16 @@ class RequestsBadge extends StatefulWidget {
 class _RequestsBadgeState extends State<RequestsBadge> {
   StreamSubscription? squads;
   StreamSubscription? requests;
+  StreamSubscription? invites;
   int count = 0;
+  int invited = 0;
 
   @override
   void initState() {
     super.initState();
+    invites = db.collection('invites').where('to', isEqualTo: uid).snapshots().listen((s) {
+      if (mounted) setState(() => invited = s.docs.length);
+    }, onError: (_) {});
     squads = db
         .collection('squads')
         .where('leaderId', isEqualTo: uid)
@@ -66,6 +71,7 @@ class _RequestsBadgeState extends State<RequestsBadge> {
 
   @override
   void dispose() {
+    invites?.cancel();
     squads?.cancel();
     requests?.cancel();
     super.dispose();
@@ -73,5 +79,8 @@ class _RequestsBadgeState extends State<RequestsBadge> {
 
   @override
   Widget build(BuildContext context) =>
-      Badge(isLabelVisible: count > 0, label: Text('$count'), child: widget.child);
+      Badge(
+          isLabelVisible: count + invited > 0,
+          label: Text('${count + invited}'),
+          child: widget.child);
 }

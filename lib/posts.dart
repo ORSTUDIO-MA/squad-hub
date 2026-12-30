@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -5,7 +7,9 @@ import 'card.dart';
 import 'chat.dart';
 import 'data.dart';
 import 'pick.dart';
+import 'squad.dart';
 import 'player.dart';
+import 'squads_hub.dart';
 import 'ui.dart';
 
 class PostsScreen extends StatefulWidget {
@@ -17,6 +21,9 @@ class PostsScreen extends StatefulWidget {
 
 class _PostsScreenState extends State<PostsScreen> {
   final stream = db.collection('posts').orderBy('createdAt', descending: true).limit(100).snapshots();
+  final leading = db.collection('squads').where('leaderId', isEqualTo: uid).limit(1).snapshots();
+  Squad? mySquad;
+  StreamSubscription? leadingSub;
   String? role;
   String? level;
   String search = '';
@@ -156,6 +163,20 @@ class _PostsScreenState extends State<PostsScreen> {
       );
 
   @override
+  void initState() {
+    super.initState();
+    leadingSub = leading.listen((s) {
+      if (mounted) setState(() => mySquad = s.docs.isEmpty ? null : s.docs.first);
+    }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    leadingSub?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final blocked = List<String>.from(widget.me['blocked'] as List? ?? []);
     return Scaffold(
@@ -225,13 +246,17 @@ class _PostsScreenState extends State<PostsScreen> {
                         ? 'حذف'
                         : d['type'] == 'squad'
                             ? 'طلب انضمام'
-                            : '',
+                            : mySquad != null
+                                ? 'دعوة للسكواد'
+                                : '',
                     actionIcon: d.id == uid ? 'delete' : 'join',
                     onAction: d.id == uid
                         ? () => guard(context, () => d.reference.delete())
                         : d['type'] == 'squad'
                             ? () => join(d['squadId'] as String)
-                            : null,
+                            : mySquad != null
+                                ? () => invite(context, mySquad!, d.id, '${d['name']}')
+                                : null,
                     menu: d.id == uid
                         ? null
                         : PopupMenuButton<String>(

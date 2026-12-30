@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'card.dart';
 import 'data.dart';
 import 'player.dart';
+import 'support.dart';
 import 'ui.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -52,6 +53,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: brandBar(actions: [
+          IconButton(
+              tooltip: 'الدعم',
+              onPressed: () => openSupportChat(context),
+              icon: const SupportBadge(child: AppIcon('support', size: 28))),
           IconButton(
               tooltip: 'البروفايل',
               onPressed: () => widget.go(4),

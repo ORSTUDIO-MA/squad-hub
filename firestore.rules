@@ -43,6 +43,8 @@ service cloud.firestore {
     match /users/{id} {
       allow read: if signedIn();
       allow create, update: if signedIn() && id == me();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo']);
       allow delete: if signedIn() && id == me();
     }
 
@@ -71,8 +73,16 @@ service cloud.firestore {
             && request.resource.data.members == resource.data.members.removeAll([me()])
             && request.resource.data.memberNames.diff(resource.data.memberNames)
                  .affectedKeys().hasOnly([me()]))
+        // اللاعب اللي توصل بدعوة يقدر يزيد راسو
+        || (!(me() in resource.data.members)
+            && exists(/databases/$(database)/documents/invites/$(squadId + '_' + me()))
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['members', 'memberNames'])
+            && request.resource.data.members == resource.data.members.concat([me()])
+            && request.resource.data.memberNames.diff(resource.data.memberNames)
+                 .affectedKeys().hasOnly([me()]))
       );
-      allow delete: if signedIn() && resource.data.leaderId == me();
+      allow delete: if (signedIn() && resource.data.leaderId == me()) || isAdmin();
 
       match /requests/{id} {
         allow read: if signedIn() && (id == me() || squad(squadId).leaderId == me());
@@ -153,6 +163,14 @@ service cloud.firestore {
       }
     }
 
+    match /invites/{id} {
+      allow read: if signedIn() && (resource.data.to == me() || resource.data.from == me());
+      allow create: if signedIn() && request.resource.data.from == me()
+        && squad(request.resource.data.squadId).leaderId == me()
+        && id == request.resource.data.squadId + '_' + request.resource.data.to;
+      allow delete: if signedIn() && (resource.data.to == me() || resource.data.from == me());
+    }
+
     match /reports/{id} {
       allow create: if signedIn() && request.resource.data.from == me();
       allow read, delete: if isAdmin();
@@ -162,9 +180,13 @@ service cloud.firestore {
       function owner() {
         return get(/databases/$(database)/documents/tickets/$(ticketId)).data.from;
       }
-      allow read: if isAdmin() || (signedIn() && resource.data.from == me());
-      allow create: if signedIn() && request.resource.data.from == me()
-        && request.resource.data.status == 'open';
+      allow get: if isAdmin() || (signedIn()
+        && ((resource == null && ticketId == me()) || resource.data.from == me()));
+      allow list: if isAdmin() || (signedIn() && resource.data.from == me());
+      allow create: if isAdmin() || (signedIn() && request.resource.data.from == me()
+        && request.resource.data.status in ['open', 'closed']
+        && (ticketId == me()
+            || !exists(/databases/$(database)/documents/users/$(ticketId))));
       allow update: if isAdmin() || (signedIn() && resource.data.from == me()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['status', 'lastText', 'lastAt', 'userUnread'])

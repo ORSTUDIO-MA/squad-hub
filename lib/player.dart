@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'avatar.dart';
 import 'chat.dart';
 import 'data.dart';
+import 'squads_hub.dart';
 import 'ui.dart';
 
 /// بروفايل لاعب آخر
@@ -32,30 +33,53 @@ class _PlayerScreenState extends State<PlayerScreen> {
             if (p == null) return const Center(child: Text('هاد الحساب ما بقاش'));
             final name = '${p['name']}';
             final traits = List<String>.from(p['traits'] as List? ?? []);
-            Widget row(String icon, String title, Object? value) => ListTile(
-                  leading: AppIcon(icon, size: 30),
-                  title: Text(title, style: const TextStyle(color: muted, fontSize: 12)),
-                  subtitle: Text('${value ?? '—'}',
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+            Widget tile(String icon, String title, Object? value) => Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: cardBox(),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    AppIcon(icon, size: 30),
+                    const SizedBox(height: 4),
+                    Text(title, style: const TextStyle(color: muted, fontSize: 12)),
+                    Text('${value ?? '—'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ]),
                 );
-            return ListView(padding: const EdgeInsets.all(16), children: [
-              Center(child: Avatar(name: name, photo: p['photo'] as String?, size: 120)),
+            return ListView(padding: const EdgeInsets.all(12), children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: heroBox(),
+                child: Column(children: [
+                  Avatar(name: name, photo: p['photo'] as String?, size: 120),
+                  const SizedBox(height: 10),
+                  Text(name,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                  Text('$gameName ID: ${p['gameId']}', style: const TextStyle(color: cyan)),
+                  const SizedBox(height: 8),
+                  Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+                    for (final t in traits) Chip(label: Text(t)),
+                  ]),
+                ]),
+              ),
               const SizedBox(height: 10),
-              Text(name,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 8),
-              Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-                for (final t in traits) Chip(label: Text(t)),
-              ]),
-              row('controller', 'ID ديال $gameName', p['gameId']),
-              row('crosshair', 'الرول', p['role']),
-              row('level', 'المستوى', p['level']),
-              row('map_pin', 'البلد', p['country']),
-              row('chat', 'اللغة', p['lang']),
-              row('history', 'وقت اللعب', p['time']),
-              row('tactics', 'المود', p['mode']),
+              GridView.count(
+                crossAxisCount: 2,
+                childAspectRatio: 1.5,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  tile('crosshair', 'الرول', p['role']),
+                  tile('level', 'المستوى', p['level']),
+                  tile('map_pin', 'البلد', p['country']),
+                  tile('chat', 'اللغة', p['lang']),
+                  tile('history', 'وقت اللعب', p['time']),
+                  tile('tactics', 'المود', p['mode']),
+                ],
+              ),
               const SizedBox(height: 12),
               if (widget.id != uid) ...[
                 GradientButton(
@@ -63,6 +87,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     icon: 'chat',
                     onPressed: () =>
                         openPrivateChat(context, widget.id, name, widget.myName)),
+                const SizedBox(height: 8),
+                InviteButton(id: widget.id, name: name),
                 TextButton(
                     onPressed: () => report(context, 'user/${widget.id}', about: widget.id),
                     child: const Text('بلاغ')),

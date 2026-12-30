@@ -63,6 +63,52 @@ Future<void> newTicket(BuildContext context) async {
   });
 }
 
+/// محادثة مباشرة وحدة بين اللاعب والدعم: tickets/{uid اللاعب}
+Future<void> openSupportChat(BuildContext context, {String? player, String? name}) async {
+  final admin = player != null;
+  final ticket = db.doc('tickets/${player ?? uid}');
+  await guard(context, () async {
+    final doc = await ticket.get();
+    if (!doc.exists) {
+      final me = admin ? null : await db.doc('users/$uid').get();
+      await ticket.set({
+        'from': player ?? uid,
+        'name': name ?? me?.data()?['name'] ?? '—',
+        'type': 'دردشة مباشرة',
+        'status': 'closed',
+        'userUnread': false,
+        'lastText': '',
+        'lastAt': FieldValue.serverTimestamp(),
+      });
+    }
+    if (!context.mounted) return;
+    Navigator.push(context,
+        MaterialPageRoute(builder: (_) => TicketScreen(ticket: ticket, admin: admin)));
+  });
+}
+
+/// زر الدعم مع عدد الردود الجديدة
+class SupportBadge extends StatefulWidget {
+  final Widget child;
+  const SupportBadge({super.key, required this.child});
+  @override
+  State<SupportBadge> createState() => _SupportBadgeState();
+}
+
+class _SupportBadgeState extends State<SupportBadge> {
+  final stream = db.collection('tickets').where('from', isEqualTo: uid).snapshots();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: stream,
+        builder: (context, snap) {
+          final count =
+              (snap.data?.docs ?? []).where((d) => d.data()['userUnread'] == true).length;
+          return Badge(isLabelVisible: count > 0, label: Text('$count'), child: widget.child);
+        },
+      );
+}
+
 class TicketTile extends StatelessWidget {
   final QueryDocumentSnapshot<Map<String, dynamic>> ticket;
   final bool admin;
@@ -133,6 +179,10 @@ class _TicketScreenState extends State<TicketScreen> {
         stream: info,
         builder: (context, head) {
           final t = head.data?.data();
+          // الرد وصل والمحادثة محلولة: نحيدو التنبيه
+          if (!widget.admin && t?['userUnread'] == true) {
+            widget.ticket.update({'userUnread': false}).ignore();
+          }
           final closed = t?['status'] == 'closed';
           return Scaffold(
             appBar: brandBar(actions: [

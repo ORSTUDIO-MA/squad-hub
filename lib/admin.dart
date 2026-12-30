@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'avatar.dart';
+import 'card.dart';
 import 'data.dart';
 import 'player.dart';
 import 'support.dart';
@@ -84,19 +85,27 @@ class AdminScreen extends StatelessWidget {
   const AdminScreen({super.key});
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 4,
+        length: 6,
         child: Scaffold(
           appBar: AppBar(
             title: const Text('لوحة الأدمين'),
-            bottom: const TabBar(tabs: [
+            bottom: const TabBar(isScrollable: true, tabs: [
               Tab(text: 'عام'),
               Tab(text: 'الدعم'),
               Tab(text: 'البلاغات'),
               Tab(text: 'اللاعبين'),
+              Tab(text: 'السكوادات'),
+              Tab(text: 'الإعلانات'),
             ]),
           ),
-          body: const TabBarView(
-              children: [Overview(), Tickets(), Reports(), Players()]),
+          body: const TabBarView(children: [
+            Overview(),
+            Tickets(),
+            Reports(),
+            Players(),
+            AdminSquads(),
+            AdminPosts()
+          ]),
         ),
       );
 }
@@ -216,7 +225,9 @@ class _TicketsState extends State<Tickets> {
             builder: (context, snap) {
               if (snap.hasError) return Center(child: Text('${snap.error}'));
               final docs = (snap.data?.docs ?? [])
-                  .where((d) => status == null || d.data()['status'] == status)
+                  .where((d) =>
+                      d.data()['lastText'] != '' &&
+                      (status == null || d.data()['status'] == status))
                   .toList();
               if (docs.isEmpty) return const Center(child: Text('ما كاين والو'));
               return ListView(padding: const EdgeInsets.all(8), children: [
@@ -350,9 +361,25 @@ class _PlayersState extends State<Players> {
                       leading: Avatar(name: '${p['name']}', photo: p['photo'] as String?),
                       title: Text('${p['name']}'),
                       subtitle: Text('ID: ${p['gameId']} · ${p['country'] ?? ''}'),
-                      trailing: TextButton(
-                          onPressed: () => setBan(context, d.id, !isBanned),
-                          child: Text(isBanned ? 'حيد الحظر' : 'حظر')),
+                      trailing: PopupMenuButton<String>(
+                        icon: isBanned ? const AppIcon('block') : const Icon(Icons.more_vert),
+                        onSelected: (action) {
+                          if (action == 'message') {
+                            openSupportChat(context, player: d.id, name: '${p['name']}');
+                          } else if (action == 'photo') {
+                            guard(context,
+                                () => d.reference.update({'photo': FieldValue.delete()}));
+                          } else {
+                            setBan(context, d.id, !isBanned);
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(value: 'message', child: Text('راسلو من الدعم')),
+                          const PopupMenuItem(value: 'photo', child: Text('حيد التصويرة')),
+                          PopupMenuItem(
+                              value: 'ban', child: Text(isBanned ? 'حيد الحظر' : 'حظر')),
+                        ],
+                      ),
                       onTap: () => openPlayer(context, d.id, 'الأدمين'),
                     );
                   },
@@ -362,4 +389,87 @@ class _PlayersState extends State<Players> {
           ),
         ),
       ]);
+}
+
+Future<bool> confirmDelete(BuildContext context, String what) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text('تمسح $what؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('لا')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('آه')),
+        ],
+      ),
+    ) ??
+    false;
+
+class AdminSquads extends StatefulWidget {
+  const AdminSquads({super.key});
+  @override
+  State<AdminSquads> createState() => _AdminSquadsState();
+}
+
+class _AdminSquadsState extends State<AdminSquads> {
+  final stream = db.collection('squads').limit(200).snapshots();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: stream,
+        builder: (context, snap) {
+          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          return ListView(padding: const EdgeInsets.all(8), children: [
+            for (final d in snap.data?.docs ?? [])
+              Card(
+                child: ListTile(
+                  leading: Avatar(name: '${d['name']}', photo: d.data()['logo'] as String?),
+                  title: Text('[${d['tag']}] ${d['name']}'),
+                  subtitle: Text('${(d['members'] as List).length} لاعبين'),
+                  onTap: () => openPlayer(context, '${d['leaderId']}', 'الأدمين'),
+                  trailing: IconButton(
+                      icon: const AppIcon('delete'),
+                      onPressed: () async {
+                        if (!await confirmDelete(context, 'السكواد') || !context.mounted) return;
+                        await guard(context, () async {
+                          await db.doc('posts/${d['leaderId']}').delete();
+                          await d.reference.delete();
+                        });
+                      }),
+                ),
+              ),
+          ]);
+        },
+      );
+}
+
+class AdminPosts extends StatefulWidget {
+  const AdminPosts({super.key});
+  @override
+  State<AdminPosts> createState() => _AdminPostsState();
+}
+
+class _AdminPostsState extends State<AdminPosts> {
+  final stream =
+      db.collection('posts').orderBy('createdAt', descending: true).limit(100).snapshots();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: stream,
+        builder: (context, snap) {
+          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          return ListView(children: [
+            for (final d in snap.data?.docs ?? [])
+              PostCard(
+                post: d.data(),
+                onProfile: () => openPlayer(context, d.id, 'الأدمين'),
+                actionLabel: 'مسح الإعلان',
+                actionIcon: 'delete',
+                onAction: () async {
+                  if (!await confirmDelete(context, 'الإعلان') || !context.mounted) return;
+                  await guard(context, () => d.reference.delete());
+                },
+              ),
+          ]);
+        },
+      );
 }

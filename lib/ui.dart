@@ -7,7 +7,7 @@ const panel = Color(0xFF12103A);
 const line = Color(0xFF2E2A78);
 const muted = Color(0xFFA3A6C8);
 const brand = LinearGradient(colors: [purple, cyan]);
-const appVersion = 'V1.2.0';
+const appVersion = 'V1.3.0';
 
 ThemeData appTheme() => ThemeData(
       brightness: Brightness.dark,
@@ -75,6 +75,18 @@ AppBar brandBar({List<Widget>? actions}) => AppBar(
         Wordmark(size: 20),
       ]),
       actions: actions,
+    );
+
+BoxDecoration cardBox([Color border = line]) => BoxDecoration(
+    color: panel, borderRadius: BorderRadius.circular(20), border: Border.all(color: border));
+
+BoxDecoration heroBox() => BoxDecoration(
+      gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF3B1791), Color(0xFF0C0A30)]),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: purple),
     );
 
 class GradientButton extends StatelessWidget {

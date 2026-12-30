@@ -11,10 +11,10 @@ import 'firebase_options.dart';
 import 'guest.dart';
 import 'perks.dart';
 import 'home.dart';
-import 'posts.dart';
 import 'profile.dart';
 import 'squad.dart';
 import 'social.dart';
+import 'search.dart';
 import 'ui.dart';
 
 Future<void> main() async {
@@ -113,7 +113,7 @@ class _HomeShellState extends State<HomeShell> {
 
   Widget page(int i) => switch (i) {
         0 => HomeScreen(me: widget.me, go: go),
-        1 => PostsScreen(me: widget.me),
+        1 => SearchScreen(me: widget.me),
         2 => SquadScreen(me: widget.me),
         3 => ChatList(myName: '${widget.me['name']}', go: go),
         _ => ProfileScreen(me: widget.me, go: go),

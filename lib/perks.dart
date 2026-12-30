@@ -20,6 +20,11 @@ const planIcons = {
 };
 const planTitles = {'free': 'FREE', 'blue': 'BLUE', 'premium': 'PREMIUM', 'plus': 'PLUS'};
 
+/// هادو خاصين غير بـ Plus
+const plusOnly = {'rainbow', 'inferno', 'aurora', 'lava'};
+
+bool allowed(String? id, Object? key) => !plusOnly.contains(key) || Perks.rank(id) >= 3;
+
 /// ألوان الإطار (Premium و Plus)
 const frames = {
   'gold': [Color(0xFFFFE08A), Color(0xFFE09A00)],
@@ -27,6 +32,9 @@ const frames = {
   'red': [Color(0xFFFF8A8A), Color(0xFFD1145A)],
   'green': [Color(0xFF8AFFC1), Color(0xFF00A86B)],
   'ice': [Color(0xFFFFFFFF), Color(0xFF19C3F5)],
+  'pink': [Color(0xFFFFB3E6), Color(0xFFFF3DA6)],
+  'rainbow': [Color(0xFFFF3D6E), Color(0xFFFFC83D), Color(0xFF1FE0A0), Color(0xFF19C3F5)],
+  'inferno': [Color(0xFFFFF176), Color(0xFFFF7A00), Color(0xFFD50000)],
 };
 
 class Perks {

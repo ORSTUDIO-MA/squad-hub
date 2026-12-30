@@ -92,7 +92,10 @@ class _ProfileViewState extends State<ProfileView> {
           if (me['photo'] != null)
             TextButton(
                 onPressed: () => guard(context,
-                    () => db.doc('users/$uid').update({'photo': FieldValue.delete()})),
+                    () async {
+                      await db.doc('users/$uid').update({'photo': FieldValue.delete()});
+                      await syncPostPhoto(null);
+                    }),
                 child: const Text('حيد التصويرة', style: TextStyle(color: muted))),
         ]),
         Container(

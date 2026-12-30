@@ -190,6 +190,11 @@ class _OverviewState extends State<Overview> {
       ),
       TextButton(onPressed: () => setState(() => counts = load()), child: const Text('تحديث')),
       OutlinedButton.icon(
+          icon: const AppIcon('send', size: 20),
+          label: const Text('حسابات التواصل (Instagram...)'),
+          onPressed: () => editLinks(context)),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
           icon: const AppIcon('trophy', size: 20),
           label: const Text('تسيير البطولات'),
           onPressed: () => Navigator.push(context,
@@ -508,3 +513,34 @@ class _AdminPostsState extends State<AdminPosts> {
         },
       );
 }
+
+Future<void> editLinks(BuildContext context) => guard(context, () async {
+      final ref = db.doc('config/links');
+      final old = (await ref.get()).data() ?? {};
+      if (!context.mounted) return;
+      final fields = {
+        for (final k in ['instagram', 'tiktok', 'whatsapp', 'email'])
+          k: TextEditingController(text: '${old[k] ?? ''}')
+      };
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('حسابات التواصل'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final f in fields.entries)
+                TextField(
+                    controller: f.value,
+                    textDirection: TextDirection.ltr,
+                    decoration: InputDecoration(labelText: f.key)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('حفظ')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      await ref.set({for (final f in fields.entries) f.key: f.value.text.trim()});
+      if (context.mounted) toast(context, 'تسجلو');
+    });

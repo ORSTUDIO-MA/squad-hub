@@ -7,6 +7,7 @@ import 'player.dart';
 import 'support.dart';
 import 'perks.dart';
 import 'tournaments.dart';
+import 'menu.dart';
 import 'ui.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -54,12 +55,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: brandBar(actions: [
-          IconButton(
-              tooltip: 'الدعم',
-              onPressed: () => openSupportChat(context),
-              icon: const SupportBadge(child: AppIcon('support', size: 28))),
-        ]),
+        drawer: const AppMenu(),
+        appBar: brandBar(
+          leading: Builder(
+            builder: (context) => IconButton(
+                tooltip: 'القائمة',
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                icon: const SupportBadge(child: Icon(Icons.menu, size: 30, color: cyan))),
+          ),
+        ),
         body: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

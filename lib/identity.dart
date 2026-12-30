@@ -16,18 +16,32 @@ const banners = {
   'crimson': [Color(0xFF4A0614), Color(0xFFFF3D6E)],
   'emerald': [Color(0xFF03362A), Color(0xFF1FE0A0)],
   'night': [Color(0xFF02010D), Color(0xFF2E2A78)],
+  'aurora': [Color(0xFF03214A), Color(0xFF00C9A7), Color(0xFFB45CFF)],
+  'lava': [Color(0xFF1A0000), Color(0xFFD50000), Color(0xFFFF9100)],
+};
+
+/// الرمز اللي كيبان فالغلاف
+const emblems = {
+  'logo': Icons.shield,
+  'fire': Icons.local_fire_department,
+  'bolt': Icons.bolt,
+  'target': Icons.gps_fixed,
+  'trophy': Icons.emoji_events,
+  'star': Icons.auto_awesome,
 };
 
 LinearGradient bannerGradient(String? owner, Object? key) => LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: (Perks.rank(owner) >= 2 ? banners[key] : null) ?? banners['brand']!);
+    colors: (Perks.rank(owner) >= 2 && allowed(owner, key) ? banners[key] : null) ??
+        banners['brand']!);
 
 /// الغلاف مع اللوغو والتصويرة فوقو
 class Cover extends StatelessWidget {
   final Gradient gradient;
   final Widget avatar;
-  const Cover({super.key, required this.gradient, required this.avatar});
+  final String? emblem;
+  const Cover({super.key, required this.gradient, required this.avatar, this.emblem});
   @override
   Widget build(BuildContext context) => SizedBox(
         height: 180,
@@ -36,9 +50,11 @@ class Cover extends StatelessWidget {
             height: 118,
             decoration: BoxDecoration(gradient: gradient),
             alignment: AlignmentDirectional.centerEnd,
-            child: const Opacity(
+            child: Opacity(
               opacity: .22,
-              child: Image(image: AssetImage('assets/logo.png'), width: 118, height: 118),
+              child: emblem == null || emblem == 'logo' || emblems[emblem] == null
+                  ? const Image(image: AssetImage('assets/logo.png'), width: 118, height: 118)
+                  : Icon(emblems[emblem], size: 112, color: Colors.white),
             ),
           ),
           Positioned(
@@ -103,15 +119,16 @@ class PlayerHero extends StatelessWidget {
             child: Column(children: [
               Cover(
                 gradient: bannerGradient(id, data['banner']),
+                emblem: Perks.rank(id) >= 2 ? data['emblem'] as String? : null,
                 avatar: GestureDetector(
                   onTap: onPhoto,
                   child: Stack(alignment: Alignment.bottomRight, children: [
                     picture,
                     if (onPhoto != null)
                       const CircleAvatar(
-                          radius: 16,
-                          backgroundColor: purple,
-                          child: AppIcon('image', size: 20)),
+                          radius: 17,
+                          backgroundColor: Colors.white,
+                          child: Icon(Icons.photo_camera, size: 20, color: purple)),
                   ]),
                 ),
               ),
@@ -168,12 +185,14 @@ class Swatches extends StatelessWidget {
   final Map<String, List<Color>> colors;
   final Object? selected;
   final ValueChanged<String>? onPick;
-  const Swatches({super.key, required this.colors, this.selected, this.onPick});
+  final Set<String> locked;
+  const Swatches(
+      {super.key, required this.colors, this.selected, this.onPick, this.locked = const {}});
   @override
   Widget build(BuildContext context) => Wrap(spacing: 12, runSpacing: 12, children: [
         for (final c in colors.entries)
           GestureDetector(
-            onTap: onPick == null ? null : () => onPick!(c.key),
+            onTap: onPick == null || locked.contains(c.key) ? null : () => onPick!(c.key),
             child: Container(
               width: 46,
               height: 46,
@@ -182,8 +201,8 @@ class Swatches extends StatelessWidget {
                   gradient: LinearGradient(colors: c.value),
                   border: Border.all(
                       color: selected == c.key ? Colors.white : Colors.transparent, width: 3)),
-              child: onPick == null
-                  ? const Icon(Icons.lock, size: 18)
+              child: onPick == null || locked.contains(c.key)
+                  ? Icon(plusOnly.contains(c.key) ? Icons.diamond : Icons.lock, size: 18)
                   : selected == c.key
                       ? const Icon(Icons.check)
                       : null,
@@ -245,6 +264,7 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
               valueListenable: Perks.all,
               builder: (context, _, __) {
                 final open = Perks.rank(uid) >= 2;
+                final locked = Perks.rank(uid) >= 3 ? <String>{} : plusOnly;
                 final motto = me['motto'] as String? ?? '';
                 return ListView(padding: const EdgeInsets.all(12), children: [
                   const Text('خانة المشتركين',
@@ -261,18 +281,52 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
                           onPressed: () => Navigator.push(context,
                               MaterialPageRoute(builder: (_) => const PlansScreen()))),
                     ),
+                  if (open)
+                    TextButton(
+                        onPressed: () => guard(
+                            context,
+                            () => db.doc('users/$uid').update({
+                                  'frame': FieldValue.delete(),
+                                  'banner': FieldValue.delete(),
+                                  'emblem': FieldValue.delete(),
+                                  'motto': FieldValue.delete(),
+                                })),
+                        child: const Text('رجع للشكل الأصلي')),
                   section(
                       'لون الإطار',
                       Swatches(
                           colors: frames,
+                          locked: locked,
                           selected: me['frame'],
                           onPick: open ? (k) => set('frame', k) : null)),
                   section(
                       'لون الغلاف',
                       Swatches(
                           colors: banners,
+                          locked: locked,
                           selected: me['banner'] ?? 'brand',
                           onPick: open ? (k) => set('banner', k) : null)),
+                  section(
+                      'رمز الغلاف',
+                      Wrap(spacing: 10, runSpacing: 10, children: [
+                        for (final e in emblems.entries)
+                          GestureDetector(
+                            onTap: open ? () => set('emblem', e.key) : null,
+                            child: Container(
+                              width: 52,
+                              height: 52,
+                              decoration: cardBox(
+                                  (me['emblem'] ?? 'logo') == e.key ? gold : line),
+                              child: Icon(e.value,
+                                  color: (me['emblem'] ?? 'logo') == e.key ? gold : muted),
+                            ),
+                          ),
+                      ])),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('💎 = ألوان خاصة بـ Plus',
+                        textAlign: TextAlign.center, style: TextStyle(color: muted)),
+                  ),
                   section(
                       'جملة تحت السمية',
                       OutlinedButton.icon(

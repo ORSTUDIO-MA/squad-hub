@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -32,7 +33,7 @@ class Avatar extends StatelessWidget {
   Gradient ring() {
     final plan = Perks.of(id);
     if (planRank[plan]! >= 2) {
-      final colors = frames[frame] ?? frames[plan == 'plus' ? 'violet' : 'gold']!;
+      final colors = (allowed(id, frame) ? frames[frame] : null) ?? frames[plan == 'plus' ? 'violet' : 'gold']!;
       return LinearGradient(colors: colors);
     }
     return brand;
@@ -73,17 +74,17 @@ class UserAvatar extends StatefulWidget {
 }
 
 class _UserAvatarState extends State<UserAvatar> {
-  late var user = db.doc('users/${widget.id}').get();
+  late var user = db.doc('users/${widget.id}').snapshots();
 
   @override
   void didUpdateWidget(UserAvatar old) {
     super.didUpdateWidget(old);
-    if (old.id != widget.id) user = db.doc('users/${widget.id}').get();
+    if (old.id != widget.id) user = db.doc('users/${widget.id}').snapshots();
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: user,
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: user,
         builder: (context, snap) => Avatar(
             name: widget.name,
             id: widget.id,
@@ -110,5 +111,21 @@ Future<String?> pickSmallPhoto(BuildContext context) async {
 Future<void> changePhoto(BuildContext context) async {
   final photo = await pickSmallPhoto(context);
   if (photo == null || !context.mounted) return;
-  await guard(context, () => db.doc('users/$uid').update({'photo': photo}));
+  await guard(context, () async {
+    await db.doc('users/$uid').update({'photo': photo});
+    await syncPostPhoto(photo);
+  });
+}
+
+/// الإعلان فيه نسخة من التصويرة: كنحدثوها حتى هي
+Future<void> syncPostPhoto(String? photo) async {
+  try {
+    final post = db.doc('posts/$uid');
+    final old = await post.get();
+    if (!old.exists || old.data()?['type'] != 'player') return;
+    await post.update({
+      'photo': photo ?? FieldValue.delete(),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  } on FirebaseException catch (_) {}
 }

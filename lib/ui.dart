@@ -7,7 +7,7 @@ const panel = Color(0xFF12103A);
 const line = Color(0xFF2E2A78);
 const muted = Color(0xFFA3A6C8);
 const brand = LinearGradient(colors: [purple, cyan]);
-const appVersion = 'V1.9.0';
+const appVersion = 'V1.10.0';
 
 ThemeData appTheme() => ThemeData(
       brightness: Brightness.dark,
@@ -68,7 +68,8 @@ class BrandHeader extends StatelessWidget {
 }
 
 /// عنوان فالأعلى فيه اللوغو
-AppBar brandBar({List<Widget>? actions}) => AppBar(
+AppBar brandBar({List<Widget>? actions, Widget? leading}) => AppBar(
+      leading: leading,
       title: const Row(mainAxisSize: MainAxisSize.min, children: [
         Image(image: AssetImage('assets/logo.png'), width: 34, height: 34),
         SizedBox(width: 8),

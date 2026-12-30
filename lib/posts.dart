@@ -181,8 +181,8 @@ class _PostsScreenState extends State<PostsScreen> {
   Widget build(BuildContext context) {
     final blocked = List<String>.from(widget.me['blocked'] as List? ?? []);
     return Scaffold(
-      appBar: brandBar(),
       floatingActionButton: FloatingActionButton.extended(
+          heroTag: 'publish',
           onPressed: publish, icon: const AppIcon('create'), label: const Text('إعلان')),
       body: Column(children: [
         Padding(

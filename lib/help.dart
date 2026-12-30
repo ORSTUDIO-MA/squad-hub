@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'support.dart';
 import 'ui.dart';
 
 const faq = [
@@ -15,28 +16,6 @@ const faq = [
 
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
-
-  Future<void> contact(BuildContext context) async {
-    final input = TextEditingController();
-    final text = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('راسل الدعم'),
-        content: TextField(controller: input, maxLength: 300, maxLines: 4),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, input.text.trim()),
-              child: const Text('صيفط')),
-        ],
-      ),
-    );
-    if (text == null || text.isEmpty || !context.mounted) return;
-    await guard(context, () async {
-      await db.collection('reports').add(
-          {'from': uid, 'target': 'support', 'reason': text, 'at': FieldValue.serverTimestamp()});
-      if (context.mounted) toast(context, 'وصلتنا الرسالة');
-    });
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -54,7 +33,18 @@ class HelpScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 12),
-          GradientButton(label: 'راسل الدعم', icon: 'support', onPressed: () => contact(context)),
+          GradientButton(label: 'راسل الدعم', icon: 'support', onPressed: () => newTicket(context)),
+          const SizedBox(height: 12),
+          StreamBuilder(
+            stream: db.collection('tickets').where('from', isEqualTo: uid).snapshots(),
+            builder: (context, snap) {
+              if (snap.hasError) return const Text('ما قدرناش نجيبو الرسائل ديالك');
+              final docs = [...?snap.data?.docs];
+              int at(Object? v) => v is Timestamp ? v.millisecondsSinceEpoch : 1 << 52;
+              docs.sort((a, b) => at(b.data()['lastAt']).compareTo(at(a.data()['lastAt'])));
+              return Column(children: [for (final d in docs) TicketTile(ticket: d)]);
+            },
+          ),
           const SizedBox(height: 16),
           const Text('Squad Hub $appVersion',
               textAlign: TextAlign.center, style: TextStyle(color: muted)),

@@ -8,6 +8,12 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/banned/$(request.auth.uid));
     }
     function me() { return request.auth.uid; }
+    // بدل ADMIN_EMAIL بالإيميل ديال الأدمين قبل ما تنشر القواعد
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.get('email', '') == 'ADMIN_EMAIL'
+        && request.auth.token.get('email_verified', false) == true;
+    }
     function hasProfile() {
       return exists(/databases/$(database)/documents/users/$(me()));
     }
@@ -48,7 +54,7 @@ service cloud.firestore {
         && request.resource.data.expiresAt < request.time + duration.value(8, 'd')
         && (request.resource.data.type == 'player'
             || squad(request.resource.data.squadId).leaderId == me());
-      allow delete: if request.auth != null && id == me();
+      allow delete: if (request.auth != null && id == me()) || isAdmin();
     }
 
     match /squads/{squadId} {
@@ -147,9 +153,44 @@ service cloud.firestore {
       }
     }
 
-    // البلاغات كتقراهم الإدارة من Console فقط
     match /reports/{id} {
       allow create: if signedIn() && request.resource.data.from == me();
+      allow read, delete: if isAdmin();
+    }
+
+    match /tickets/{ticketId} {
+      function owner() {
+        return get(/databases/$(database)/documents/tickets/$(ticketId)).data.from;
+      }
+      allow read: if isAdmin() || (signedIn() && resource.data.from == me());
+      allow create: if signedIn() && request.resource.data.from == me()
+        && request.resource.data.status == 'open';
+      allow update: if isAdmin() || (signedIn() && resource.data.from == me()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'lastText', 'lastAt', 'userUnread'])
+        && request.resource.data.status in ['open', 'answered', 'closed']);
+      allow delete: if isAdmin();
+
+      match /messages/{id} {
+        allow read: if isAdmin() || (signedIn() && owner() == me());
+        allow create: if (isAdmin() || (signedIn() && owner() == me()))
+          && request.resource.data.uid == me()
+          && request.resource.data.text.size() <= 500;
+      }
+    }
+
+    match /banned/{id} {
+      allow get: if isAdmin() || (request.auth != null && id == request.auth.uid);
+      allow list, write: if isAdmin();
+    }
+
+    match /admin/{id} {
+      allow read: if isAdmin();
+    }
+
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }

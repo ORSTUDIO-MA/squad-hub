@@ -64,7 +64,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     onPressed: () =>
                         openPrivateChat(context, widget.id, name, widget.myName)),
                 TextButton(
-                    onPressed: () => report(context, 'user/${widget.id}'),
+                    onPressed: () => report(context, 'user/${widget.id}', about: widget.id),
                     child: const Text('بلاغ')),
               ],
             ]);

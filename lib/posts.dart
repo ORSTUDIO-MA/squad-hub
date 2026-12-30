@@ -237,7 +237,7 @@ class _PostsScreenState extends State<PostsScreen> {
                         : PopupMenuButton<String>(
                             onSelected: (action) {
                               if (action == 'report') {
-                                report(context, 'post/${d.id}');
+                                report(context, 'post/${d.id}', about: d.id);
                               } else {
                                 guard(
                                     context,

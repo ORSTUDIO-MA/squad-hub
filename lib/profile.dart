@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'admin.dart';
 import 'avatar.dart';
 import 'data.dart';
 import 'help.dart';
@@ -250,6 +251,7 @@ class _ProfileViewState extends State<ProfileView> {
             },
           ),
           const SizedBox(height: 16),
+          const AccountTools(),
           OutlinedButton.icon(
               icon: const AppIcon('support', size: 20),
               label: const Text('المساعدة والدعم'),

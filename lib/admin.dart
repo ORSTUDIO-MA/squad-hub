@@ -1,0 +1,365 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+
+import 'avatar.dart';
+import 'data.dart';
+import 'player.dart';
+import 'support.dart';
+import 'ui.dart';
+
+/// تأكيد الإيميل وزر لوحة الأدمين فالبروفايل
+class AccountTools extends StatefulWidget {
+  const AccountTools({super.key});
+  @override
+  State<AccountTools> createState() => _AccountToolsState();
+}
+
+class _AccountToolsState extends State<AccountTools> {
+  bool admin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    check();
+  }
+
+  // القواعد هي اللي كتحدد شكون الأدمين: يلا نجحت القراءة راه هو
+  Future<void> check() async {
+    try {
+      await db.doc('admin/access').get();
+      if (mounted) setState(() => admin = true);
+    } on FirebaseException catch (_) {
+      if (mounted) setState(() => admin = false);
+    }
+  }
+
+  Future<void> refresh() => guard(context, () async {
+        await FirebaseAuth.instance.currentUser!.reload();
+        final user = FirebaseAuth.instance.currentUser!;
+        await user.getIdToken(true);
+        await check();
+        if (mounted) {
+          setState(() {});
+          toast(context, user.emailVerified ? 'الإيميل مأكد' : 'مازال ما تأكدش');
+        }
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser!;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (admin)
+        GradientButton(
+            label: 'لوحة الأدمين',
+            icon: 'crown',
+            onPressed: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const AdminScreen()))),
+      if (!user.emailVerified)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(children: [
+              const Text('الإيميل ديالك مازال ما تأكدش'),
+              Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
+                TextButton(
+                    onPressed: () => guard(context, () async {
+                          await user.sendEmailVerification();
+                          if (context.mounted) {
+                            toast(context, 'صيفطنا ليك رابط، شوف حتى Spam');
+                          }
+                        }),
+                    child: const Text('صيفط رابط التأكيد')),
+                TextButton(onPressed: refresh, child: const Text('أكدت، حدّث')),
+              ]),
+            ]),
+          ),
+        ),
+      const SizedBox(height: 8),
+    ]);
+  }
+}
+
+class AdminScreen extends StatelessWidget {
+  const AdminScreen({super.key});
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 4,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('لوحة الأدمين'),
+            bottom: const TabBar(tabs: [
+              Tab(text: 'عام'),
+              Tab(text: 'الدعم'),
+              Tab(text: 'البلاغات'),
+              Tab(text: 'اللاعبين'),
+            ]),
+          ),
+          body: const TabBarView(
+              children: [Overview(), Tickets(), Reports(), Players()]),
+        ),
+      );
+}
+
+class Overview extends StatefulWidget {
+  const Overview({super.key});
+  @override
+  State<Overview> createState() => _OverviewState();
+}
+
+class _OverviewState extends State<Overview> {
+  final news = TextEditingController();
+  late Future<List<int>> counts = load();
+
+  @override
+  void initState() {
+    super.initState();
+    db.doc('config/announcement').get().then((d) {
+      if (mounted) news.text = d.data()?['text'] as String? ?? '';
+    }).ignore();
+  }
+
+  @override
+  void dispose() {
+    news.dispose();
+    super.dispose();
+  }
+
+  Future<List<int>> load() async {
+    Future<int> count(Query query) async => (await query.count().get()).count ?? 0;
+    return Future.wait([
+      count(db.collection('users')),
+      count(db.collection('squads')),
+      count(db.collection('posts')),
+      count(db.collection('tickets').where('status', isEqualTo: 'open')),
+      count(db.collection('reports')),
+      count(db.collection('banned')),
+    ]);
+  }
+
+  Future<void> publish(String text) => guard(context, () async {
+        await db
+            .doc('config/announcement')
+            .set({'text': text, 'at': FieldValue.serverTimestamp()});
+        if (mounted) toast(context, text.isEmpty ? 'تحيد الإعلان' : 'تنشر الإعلان');
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    const labels = ['اللاعبين', 'السكوادات', 'الإعلانات', 'دعم مفتوح', 'البلاغات', 'المحظورين'];
+    return ListView(padding: const EdgeInsets.all(12), children: [
+      FutureBuilder(
+        future: counts,
+        builder: (context, snap) {
+          if (snap.hasError) return Text('${snap.error}');
+          return GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [
+              for (var i = 0; i < labels.length; i++)
+                Card(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text('${snap.data?[i] ?? '…'}',
+                        style: const TextStyle(
+                            fontSize: 28, fontWeight: FontWeight.w900, color: cyan)),
+                    Text(labels[i], style: const TextStyle(color: muted, fontSize: 12)),
+                  ]),
+                ),
+            ],
+          );
+        },
+      ),
+      TextButton(onPressed: () => setState(() => counts = load()), child: const Text('تحديث')),
+      TextField(
+          controller: news,
+          maxLength: 200,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'إعلان للجميع (كيبان فالرئيسية)')),
+      GradientButton(label: 'نشر', icon: 'send', onPressed: () => publish(news.text.trim())),
+      TextButton(
+          onPressed: () {
+            news.clear();
+            publish('');
+          },
+          child: const Text('حيد الإعلان')),
+    ]);
+  }
+}
+
+class Tickets extends StatefulWidget {
+  const Tickets({super.key});
+  @override
+  State<Tickets> createState() => _TicketsState();
+}
+
+class _TicketsState extends State<Tickets> {
+  final stream =
+      db.collection('tickets').orderBy('lastAt', descending: true).limit(100).snapshots();
+  String? status = 'open';
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Wrap(spacing: 8, children: [
+            for (final entry in {null: 'الكل', ...ticketStatus}.entries)
+              ChoiceChip(
+                  label: Text(entry.value),
+                  selected: status == entry.key,
+                  onSelected: (_) => setState(() => status = entry.key)),
+          ]),
+        ),
+        Expanded(
+          child: StreamBuilder(
+            stream: stream,
+            builder: (context, snap) {
+              if (snap.hasError) return Center(child: Text('${snap.error}'));
+              final docs = (snap.data?.docs ?? [])
+                  .where((d) => status == null || d.data()['status'] == status)
+                  .toList();
+              if (docs.isEmpty) return const Center(child: Text('ما كاين والو'));
+              return ListView(padding: const EdgeInsets.all(8), children: [
+                for (final d in docs) TicketTile(ticket: d, admin: true),
+              ]);
+            },
+          ),
+        ),
+      ]);
+}
+
+Future<void> setBan(BuildContext context, String id, bool ban) => guard(context, () async {
+      if (id == uid) {
+        toast(context, 'ما يمكنش تحظر راسك');
+        return;
+      }
+      if (ban) {
+        await db.doc('banned/$id').set({'at': FieldValue.serverTimestamp()});
+        await db.doc('posts/$id').delete();
+      } else {
+        await db.doc('banned/$id').delete();
+      }
+      if (context.mounted) toast(context, ban ? 'تحظر' : 'تحيد الحظر');
+    });
+
+class Reports extends StatefulWidget {
+  const Reports({super.key});
+  @override
+  State<Reports> createState() => _ReportsState();
+}
+
+class _ReportsState extends State<Reports> {
+  final stream =
+      db.collection('reports').orderBy('at', descending: true).limit(100).snapshots();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: stream,
+        builder: (context, snap) {
+          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          final docs = snap.data?.docs ?? [];
+          if (docs.isEmpty) return const Center(child: Text('ما كاين حتى بلاغ'));
+          return ListView(padding: const EdgeInsets.all(8), children: [
+            for (final d in docs) card(d),
+          ]);
+        },
+      );
+
+  Widget card(QueryDocumentSnapshot<Map<String, dynamic>> d) {
+    final r = d.data();
+    final target = '${r['target']}';
+    // البلاغات القديمة ما فيهاش about
+    final about = r['about'] as String? ??
+        (target.startsWith('user/') || target.startsWith('post/') ? target.split('/')[1] : null);
+    final kind = target.startsWith('user/')
+        ? 'بلاغ على لاعب'
+        : target.startsWith('post/')
+            ? 'بلاغ على إعلان'
+            : target == 'support'
+                ? 'رسالة دعم قديمة'
+                : 'بلاغ على رسالة';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$kind · ${ticketTime(r['at'])}',
+              style: const TextStyle(color: muted, fontSize: 12)),
+          Text('${r['reason']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          if (r['text'] != null) Text('«${r['text']}»'),
+          Wrap(spacing: 4, children: [
+            if (about != null) ...[
+              TextButton(
+                  onPressed: () => openPlayer(context, about, 'الأدمين'),
+                  child: const Text('شوف اللاعب')),
+              TextButton(
+                  onPressed: () => setBan(context, about, true), child: const Text('حظر')),
+              if (target.startsWith('post/'))
+                TextButton(
+                    onPressed: () => guard(context, () => db.doc('posts/$about').delete()),
+                    child: const Text('مسح الإعلان')),
+            ],
+            TextButton(
+                onPressed: () => guard(context, () => d.reference.delete()),
+                child: const Text('تعالج')),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class Players extends StatefulWidget {
+  const Players({super.key});
+  @override
+  State<Players> createState() => _PlayersState();
+}
+
+class _PlayersState extends State<Players> {
+  final users = db.collection('users').limit(500).snapshots();
+  final banned = db.collection('banned').snapshots();
+  String search = '';
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: TextField(
+              onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
+              decoration: const InputDecoration(labelText: 'قلب بالسمية ولا ID')),
+        ),
+        Expanded(
+          child: StreamBuilder(
+            stream: banned,
+            builder: (context, bans) => StreamBuilder(
+              stream: users,
+              builder: (context, snap) {
+                if (snap.hasError) return Center(child: Text('${snap.error}'));
+                final ids = {...?bans.data?.docs.map((d) => d.id)};
+                final docs = (snap.data?.docs ?? [])
+                    .where((d) => '${d.data()['name']} ${d.data()['gameId']}'
+                        .toLowerCase()
+                        .contains(search))
+                    .toList();
+                return ListView.builder(
+                  itemCount: docs.length,
+                  itemBuilder: (context, i) {
+                    final d = docs[i];
+                    final p = d.data();
+                    final isBanned = ids.contains(d.id);
+                    return ListTile(
+                      leading: Avatar(name: '${p['name']}', photo: p['photo'] as String?),
+                      title: Text('${p['name']}'),
+                      subtitle: Text('ID: ${p['gameId']} · ${p['country'] ?? ''}'),
+                      trailing: TextButton(
+                          onPressed: () => setBan(context, d.id, !isBanned),
+                          child: Text(isBanned ? 'حيد الحظر' : 'حظر')),
+                      onTap: () => openPlayer(context, d.id, 'الأدمين'),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ]);
+}

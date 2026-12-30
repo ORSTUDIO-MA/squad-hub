@@ -20,6 +20,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final postStream =
       db.collection('posts').orderBy('createdAt', descending: true).limit(10).snapshots();
 
+  final newsStream = db.doc('config/announcement').snapshots();
+
   Widget squadCard(Map<String, dynamic>? squad) => Container(
         margin: const EdgeInsets.all(12),
         padding: const EdgeInsets.all(16),
@@ -64,6 +66,17 @@ class _HomeScreenState extends State<HomeScreen> {
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: Text('جاهز للعب اليوم؟', style: TextStyle(color: muted)),
+          ),
+          StreamBuilder(
+            stream: newsStream,
+            builder: (context, snap) {
+              final text = snap.data?.data()?['text'] as String? ?? '';
+              if (text.isEmpty) return const SizedBox();
+              return Card(
+                margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: ListTile(leading: const AppIcon('fire', size: 30), title: Text(text)),
+              );
+            },
           ),
           StreamBuilder(
             stream: squadStream,

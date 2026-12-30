@@ -220,7 +220,8 @@ class _ChatScreenState extends State<ChatScreen> {
       case 'delete':
         await guard(context, () => m.reference.delete());
       case 'report':
-        await report(context, '${widget.squadRef.path}/messages/${m.id}');
+        await report(context, '${widget.squadRef.path}/messages/${m.id}',
+            about: '${m['uid']}', text: '${m['text']}');
       default:
         react(m, choice);
     }

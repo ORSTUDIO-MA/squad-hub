@@ -35,7 +35,8 @@ Future<void> guard(BuildContext context, Future<Object?> Function() action) asyn
 void toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-Future<void> report(BuildContext context, String target) async {
+Future<void> report(BuildContext context, String target,
+    {String? about, String? text}) async {
   final reason = await showDialog<String>(
     context: context,
     builder: (context) => SimpleDialog(title: const Text('سبب البلاغ'), children: [
@@ -49,6 +50,8 @@ Future<void> report(BuildContext context, String target) async {
       'from': uid,
       'target': target,
       'reason': reason,
+      if (about != null) 'about': about,
+      if (text != null) 'text': text,
       'at': FieldValue.serverTimestamp(),
     });
     if (context.mounted) toast(context, 'وصلنا البلاغ');

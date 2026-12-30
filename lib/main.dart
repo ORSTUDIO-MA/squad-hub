@@ -52,9 +52,15 @@ class ProfileGate extends StatefulWidget {
 
 class _ProfileGateState extends State<ProfileGate> {
   final stream = db.doc('users/$uid').snapshots();
+  final banStream = db.doc('banned/$uid').snapshots();
 
   @override
   Widget build(BuildContext context) => StreamBuilder(
+        stream: banStream,
+        builder: (context, ban) => ban.data?.exists == true ? const BannedScreen() : gate(),
+      );
+
+  Widget gate() => StreamBuilder(
         stream: stream,
         builder: (context, snap) {
           if (snap.hasError) return Scaffold(body: Center(child: Text('${snap.error}')));
@@ -63,6 +69,22 @@ class _ProfileGateState extends State<ProfileGate> {
           if (me == null) return const ProfileScreen();
           return HomeShell(me: me);
         },
+      );
+}
+
+class BannedScreen extends StatelessWidget {
+  const BannedScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const AppIcon('block', size: 72),
+            const SizedBox(height: 16),
+            const Text('الحساب ديالك محظور', style: TextStyle(fontSize: 20)),
+            TextButton(
+                onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('خروج')),
+          ]),
+        ),
       );
 }
 

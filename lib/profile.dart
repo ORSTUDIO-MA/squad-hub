@@ -8,6 +8,7 @@ import 'avatar.dart';
 import 'data.dart';
 import 'help.dart';
 import 'pick.dart';
+import 'plans.dart';
 import 'ui.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -251,6 +252,12 @@ class _ProfileViewState extends State<ProfileView> {
             },
           ),
           const SizedBox(height: 16),
+          GradientButton(
+              label: 'الاشتراكات',
+              icon: 'crown',
+              onPressed: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const PlansScreen()))),
+          const SizedBox(height: 8),
           const AccountTools(),
           OutlinedButton.icon(
               icon: const AppIcon('support', size: 20),

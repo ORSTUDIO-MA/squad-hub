@@ -5,6 +5,7 @@ import 'board.dart';
 import 'chat.dart';
 import 'avatar.dart';
 import 'data.dart';
+import 'pick.dart';
 import 'player.dart';
 import 'ui.dart';
 import 'team.dart';
@@ -121,6 +122,43 @@ class SquadView extends StatelessWidget {
             context, MaterialPageRoute(builder: (_) => BoardScreen(squadRef: squad.reference))),
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 88), children: [
+        const SizedBox(height: 12),
+        Center(
+          child: GestureDetector(
+            onTap: isLeader
+                ? () async {
+                    final photo = await pickSmallPhoto(context);
+                    if (photo == null || !context.mounted) return;
+                    await guard(context, () => squad.reference.update({'logo': photo}));
+                  }
+                : null,
+            child: Avatar(
+                name: '${squad['name']}', photo: squad.data()?['logo'] as String?, size: 96),
+          ),
+        ),
+        if (isLeader)
+          const Text('ضغط باش تبدل شعار السكواد',
+              textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+            for (final g in squadGoals)
+              if (isLeader)
+                FilterChip(
+                  label: Text(g),
+                  selected: (squad.data()?['goals'] as List? ?? []).contains(g),
+                  onSelected: (on) => guard(
+                      context,
+                      () => squad.reference.update({
+                            'goals': on
+                                ? FieldValue.arrayUnion([g])
+                                : FieldValue.arrayRemove([g])
+                          })),
+                )
+              else if ((squad.data()?['goals'] as List? ?? []).contains(g))
+                Chip(label: Text(g)),
+          ]),
+        ),
         Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
@@ -204,7 +242,11 @@ class SquadView extends StatelessWidget {
             );
             if (ok != true || !context.mounted) return;
             if (isLeader) {
-              await guard(context, () => squad.reference.delete());
+              // نمسحو حتى الإعلان ديال السكواد
+              await guard(context, () async {
+                await db.doc('posts/$uid').delete();
+                await squad.reference.delete();
+              });
             } else {
               await remove(context, uid);
             }

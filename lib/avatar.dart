@@ -74,16 +74,22 @@ class _UserAvatarState extends State<UserAvatar> {
       );
 }
 
-/// اختيار تصويرة وتصغيرها وحفظها
-Future<void> changePhoto(BuildContext context) async {
+/// اختيار تصويرة وتصغيرها
+Future<String?> pickSmallPhoto(BuildContext context) async {
   final file = await ImagePicker()
       .pickImage(source: ImageSource.gallery, maxWidth: 256, maxHeight: 256, imageQuality: 70);
-  if (file == null) return;
+  if (file == null) return null;
   final bytes = await file.readAsBytes();
-  if (!context.mounted) return;
+  if (!context.mounted) return null;
   if (bytes.length > 90000) {
     toast(context, 'التصويرة كبيرة بزاف، اختار وحدة أخرى');
-    return;
+    return null;
   }
-  await guard(context, () => db.doc('users/$uid').update({'photo': base64Encode(bytes)}));
+  return base64Encode(bytes);
+}
+
+Future<void> changePhoto(BuildContext context) async {
+  final photo = await pickSmallPhoto(context);
+  if (photo == null || !context.mounted) return;
+  await guard(context, () => db.doc('users/$uid').update({'photo': photo}));
 }

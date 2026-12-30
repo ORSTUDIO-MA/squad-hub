@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'avatar.dart';
 import 'data.dart';
+import 'help.dart';
 import 'pick.dart';
 import 'ui.dart';
 
@@ -249,6 +250,11 @@ class _ProfileViewState extends State<ProfileView> {
             },
           ),
           const SizedBox(height: 16),
+          OutlinedButton.icon(
+              icon: const AppIcon('support', size: 20),
+              label: const Text('المساعدة والدعم'),
+              onPressed: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const HelpScreen()))),
           TextButton(onPressed: deleteAccount, child: const Text('مسح الحساب')),
         ]),
       );

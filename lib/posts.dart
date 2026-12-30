@@ -21,6 +21,10 @@ class _PostsScreenState extends State<PostsScreen> {
   String? level;
   String search = '';
   String? type;
+  String? country;
+  String? mode;
+  String? time;
+  bool micOnly = false;
 
   /// إعلان كامل بالاختيار بلا كتابة
   Future<void> publish() async {
@@ -91,6 +95,12 @@ class _PostsScreenState extends State<PostsScreen> {
   }
 
   Future<void> join(String squadId) => guard(context, () async {
+        final mine =
+            await db.collection('squads').where('members', arrayContains: uid).limit(1).get();
+        if (mine.docs.isNotEmpty) {
+          if (mounted) toast(context, 'راك ديجا فسكواد، خرج منو أولاً');
+          return;
+        }
         await db.doc('squads/$squadId/requests/$uid').set({
           'name': widget.me['name'],
           'role': widget.me['role'],
@@ -98,15 +108,51 @@ class _PostsScreenState extends State<PostsScreen> {
         if (mounted) toast(context, 'تصيفط الطلب');
       });
 
-  Widget filter(String hint, String? value, List<String> items, ValueChanged<String?> onChanged) =>
-      DropdownButton<String?>(
-        value: value,
-        hint: Text(hint),
-        items: [
-          DropdownMenuItem(value: null, child: Text('كل $hint')),
-          for (final i in items) DropdownMenuItem(value: i, child: Text(i)),
-        ],
-        onChanged: (v) => setState(() => onChanged(v)),
+  int get activeFilters =>
+      [role, level, country, mode, time].where((x) => x != null).length + (micOnly ? 1 : 0);
+
+  Future<void> openFilters() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: navy,
+        builder: (context) => StatefulBuilder(builder: (context, update) {
+          void apply(VoidCallback change) {
+            setState(change);
+            update(() {});
+          }
+
+          Widget group(String title, String icon, List<String> items, String? value,
+                  ValueChanged<String?> set) =>
+              Choices(
+                  title: title,
+                  icon: icon,
+                  items: ['الكل', ...items],
+                  value: value ?? 'الكل',
+                  onChanged: (v) => apply(() => set(v == 'الكل' ? null : v)));
+
+          return SizedBox(
+            height: MediaQuery.of(context).size.height * .85,
+            child: ListView(padding: const EdgeInsets.all(16), children: [
+              group('الرول', 'crosshair', roles, role, (v) => role = v),
+              group('المستوى', 'level', levels, level, (v) => level = v),
+              group('المود', 'tactics', modes, mode, (v) => mode = v),
+              group('وقت اللعب', 'history', playTimes, time, (v) => time = v),
+              group('البلد', 'map_pin', countries, country, (v) => country = v),
+              SwitchListTile(
+                  value: micOnly,
+                  title: const Text('غير اللي الميكرو عندهم ضروري'),
+                  onChanged: (v) => apply(() => micOnly = v)),
+              GradientButton(
+                  label: 'تطبيق', icon: 'check', onPressed: () => Navigator.pop(context)),
+              TextButton(
+                  onPressed: () => apply(() {
+                        role = level = country = mode = time = null;
+                        micOnly = false;
+                      }),
+                  child: const Text('مسح الفلترة')),
+            ]),
+          );
+        }),
       );
 
   @override
@@ -132,10 +178,10 @@ class _PostsScreenState extends State<PostsScreen> {
               ),
           ]),
         ),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          filter('الرولات', role, roles, (v) => role = v),
-          filter('المستويات', level, levels, (v) => level = v),
-        ]),
+        TextButton.icon(
+            onPressed: openFilters,
+            icon: const Icon(Icons.tune),
+            label: Text(activeFilters == 0 ? 'فلترة' : 'فلترة ($activeFilters)')),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: TextField(
@@ -158,6 +204,10 @@ class _PostsScreenState extends State<PostsScreen> {
                     !blocked.contains(d.id) &&
                     (role == null || p['role'] == role) &&
                     (level == null || p['level'] == level) &&
+                    (country == null || p['country'] == country) &&
+                    (mode == null || p['mode'] == mode) &&
+                    (time == null || p['time'] == time) &&
+                    (!micOnly || p['mic'] == true) &&
                     (type == null || p['type'] == type) &&
                     '${p['name']} ${p['country']}'.toLowerCase().contains(search);
               }).toList();

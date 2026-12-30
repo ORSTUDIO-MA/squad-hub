@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'badges.dart';
 import 'chat.dart';
 import 'data.dart';
 import 'firebase_options.dart';
@@ -76,10 +77,14 @@ class _HomeShellState extends State<HomeShell> {
   int index = 0;
   void go(int i) => setState(() => index = i);
 
-  NavigationDestination item(String icon, String label) => NavigationDestination(
-      icon: Opacity(opacity: .55, child: AppIcon(icon, size: 26)),
-      selectedIcon: AppIcon(icon, size: 28),
-      label: label);
+  NavigationDestination item(String icon, String label, [Widget Function(Widget)? wrap]) {
+    final normal = Opacity(opacity: .55, child: AppIcon(icon, size: 26));
+    final selected = AppIcon(icon, size: 28);
+    return NavigationDestination(
+        icon: wrap?.call(normal) ?? normal,
+        selectedIcon: wrap?.call(selected) ?? selected,
+        label: label);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,8 +103,8 @@ class _HomeShellState extends State<HomeShell> {
         destinations: [
           item('home', 'الرئيسية'),
           item('search', 'البحث'),
-          item('squad', 'سكوادي'),
-          item('chat', 'الدردشة'),
+          item('squad', 'سكوادي', (w) => RequestsBadge(child: w)),
+          item('chat', 'الدردشة', (w) => UnreadBadge(child: w)),
           item('profile', 'حسابي'),
         ],
       ),

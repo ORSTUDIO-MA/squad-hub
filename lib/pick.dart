@@ -15,6 +15,8 @@ const traitList = [
   'كنهدر فالميكرو', 'هادئ', 'قيادي', 'هجومي', 'دفاعي', 'كنتدرب يومياً', 'باغي بطولات', 'غير للمتعة',
 ];
 
+const squadGoals = ['رانكد', 'بطولات', 'تدريب يومي', 'للمتعة'];
+
 /// اختيار بضغطة وحدة
 class Choices extends StatelessWidget {
   final String title;

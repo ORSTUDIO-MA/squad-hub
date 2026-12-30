@@ -4,12 +4,14 @@ import 'package:flutter/services.dart';
 
 import 'data.dart';
 import 'pick.dart';
-import 'team.dart';
 import 'ui.dart';
 
 typedef Tournament = QueryDocumentSnapshot<Map<String, dynamic>>;
 
 const tourStatus = {'open': 'التسجيل مفتوح', 'closed': 'التسجيل تسد', 'done': 'تسالات'};
+
+String when(DateTime d) =>
+    '${d.day}/${d.month} · ${d.hour}:${d.minute.toString().padLeft(2, '0')}';
 
 class TournamentsScreen extends StatefulWidget {
   final bool admin;
@@ -189,7 +191,7 @@ class _TournamentCardState extends State<TournamentCard> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${t['title']}',
                       style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-                  Text('${t['mode']} · ${ScheduleScreen.when(at)}',
+                  Text('${t['mode']} · ${when(at)}',
                       style: const TextStyle(color: cyan)),
                 ]),
               ),

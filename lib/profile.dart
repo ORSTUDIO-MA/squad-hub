@@ -98,18 +98,24 @@ class _ProfileViewState extends State<ProfileView> {
                     }),
                 child: const Text('حيد التصويرة', style: TextStyle(color: muted))),
         ]),
-        Container(
-          decoration: cardBox(gold),
-          child: ListTile(
-            leading: const IconTile('crown', size: 44),
-            title: const Text('خانة المشتركين',
-                style: TextStyle(color: gold, fontWeight: FontWeight.w900)),
-            subtitle: const Text('الإطار، الغلاف والألوان',
-                style: TextStyle(color: muted, fontSize: 12)),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => Navigator.push(
-                context, MaterialPageRoute(builder: (_) => const CustomizeScreen())),
-          ),
+        // كتبان غير للمشتركين Premium و Plus
+        ValueListenableBuilder(
+          valueListenable: Perks.all,
+          builder: (context, _, __) => Perks.rank(uid) < 2
+              ? const SizedBox()
+              : Container(
+              decoration: cardBox(gold),
+              child: ListTile(
+                leading: const IconTile('crown', size: 44),
+                title: const Text('خانة المشتركين',
+                    style: TextStyle(color: gold, fontWeight: FontWeight.w900)),
+                subtitle: const Text('الإطار، الغلاف والألوان',
+                    style: TextStyle(color: muted, fontSize: 12)),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const CustomizeScreen())),
+              ),
+            ),
         ),
       ]);
 

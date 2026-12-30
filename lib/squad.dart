@@ -252,7 +252,7 @@ class SquadView extends StatelessWidget {
           child: Ink(
             decoration: cardBox(purple),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              AppIcon(icon, size: 38),
+              IconTile(icon, size: 48),
               const SizedBox(height: 6),
               Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
             ]),

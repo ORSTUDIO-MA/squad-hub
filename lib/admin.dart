@@ -190,7 +190,7 @@ class _OverviewState extends State<Overview> {
       ),
       TextButton(onPressed: () => setState(() => counts = load()), child: const Text('تحديث')),
       OutlinedButton.icon(
-          icon: const AppIcon('crown', size: 20),
+          icon: const AppIcon('trophy', size: 20),
           label: const Text('تسيير البطولات'),
           onPressed: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const TournamentsScreen(admin: true)))),

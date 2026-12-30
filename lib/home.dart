@@ -90,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
             margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
             decoration: heroBox(),
             child: ListTile(
-              leading: const AppIcon('crown', size: 36),
+              leading: const IconTile('trophy', size: 46),
               title: const Text('البطولات', style: TextStyle(fontWeight: FontWeight.w900)),
               subtitle: const Text('سجل السكواد ديالك ونافس', style: TextStyle(color: muted)),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),

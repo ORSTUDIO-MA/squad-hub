@@ -13,6 +13,8 @@ import 'squads_hub.dart';
 import 'social.dart';
 import 'identity.dart';
 import 'perks.dart';
+import 'ranking.dart';
+import 'tournaments.dart';
 import 'ui.dart';
 import 'team.dart';
 
@@ -275,130 +277,214 @@ class SquadView extends StatelessWidget {
         ),
       );
 
+  Widget stat(String icon, String value, String label) => Expanded(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: cardBox(),
+          child: Column(children: [
+            AppIcon(icon, size: 26),
+            Text(value,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: cyan)),
+            Text(label, style: const TextStyle(color: muted, fontSize: 11)),
+          ]),
+        ),
+      );
+
+  Widget stats() {
+    final created = squad.data()?['createdAt'] as Timestamp?;
+    final days = created == null ? 0 : DateTime.now().difference(created.toDate()).inDays;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(children: [
+        stat('players', '${(squad['members'] as List).length}', 'لاعبين'),
+        stat('calendar', '$days', 'يوم'),
+        stat('tactics', '${(squad.data()?['goals'] as List? ?? []).length}', 'أهداف'),
+      ]),
+    );
+  }
+
+  Widget rulesCard(BuildContext context) {
+    final text = squad.data()?['rules'] as String? ?? '';
+    if (text.isEmpty && !isLeader) return const SizedBox();
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: cardBox(),
+      child: ListTile(
+        leading: const AppIcon('rules', size: 30),
+        title: const Text('قوانين السكواد', style: TextStyle(fontWeight: FontWeight.w900)),
+        subtitle: Text(text.isEmpty ? 'ضغط باش تكتب القوانين' : text,
+            style: const TextStyle(height: 1.6)),
+        onTap: isLeader ? () => editText(context, 'rules', 'قوانين السكواد') : null,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final members = List<String>.from(squad['members'] as List);
     final names = squad['memberNames'] as Map;
     final myName = '${names[uid]}';
-    return Scaffold(
-      appBar: brandBar(actions: [
-        IconButton(
-            tooltip: 'شارك السكواد',
-            icon: const AppIcon('send'),
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(
-                  text: 'انضم لسكواد [${squad['tag']}] ${squad['name']} فـ $appName\n'
-                      'https://orstudio-ma.github.io/squad-hub/'));
-              if (context.mounted) toast(context, 'تنسخ، لصقو فين ما بغيتي');
-            }),
-      ]),
-      body: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
-        hero(context),
-        news(context),
-        NextEvent(
-            squadRef: squad.reference,
-            onTap: () => push(
-                context, ScheduleScreen(squadRef: squad.reference, leader: isLeader))),
+
+    final home = ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+      hero(context),
+      stats(),
+      const SizedBox(height: 8),
+      news(context),
+      NextEvent(
+          squadRef: squad.reference,
+          onTap: () =>
+              push(context, ScheduleScreen(squadRef: squad.reference, leader: isLeader))),
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: GridView.count(
+          crossAxisCount: 2,
+          childAspectRatio: 1.6,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            tile(
+                'chat',
+                'الدردشة',
+                () => push(context,
+                    ChatScreen(squadRef: squad.reference, name: myName, canPin: isLeader))),
+            tile('tactics', 'لوحة الخطط',
+                () => push(context, BoardScreen(squadRef: squad.reference))),
+            tile(
+                'calendar',
+                'الجدول',
+                () => push(
+                    context, ScheduleScreen(squadRef: squad.reference, leader: isLeader))),
+            tile('trophy', 'البطولات', () => push(context, const TournamentsScreen())),
+          ],
+        ),
+      ),
+      rulesCard(context),
+    ]);
+
+    final people = ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+      if (isLeader) ...[
+        SwitchListTile(
+            value: squad.data()?['closed'] != true,
+            title: const Text('السكواد كيقبل أعضاء جداد'),
+            onChanged: (open) =>
+                guard(context, () => squad.reference.update({'closed': !open}))),
         Padding(
-          padding: const EdgeInsets.all(12),
-          child: GridView.count(
-            crossAxisCount: 2,
-            childAspectRatio: 1.6,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              tile('chat', 'الدردشة',
-                  () => push(context,
-                      ChatScreen(squadRef: squad.reference, name: myName, canPin: isLeader))),
-              tile('tactics', 'لوحة الخطط',
-                  () => push(context, BoardScreen(squadRef: squad.reference))),
-              tile('calendar', 'الجدول',
-                  () => push(
-                      context, ScheduleScreen(squadRef: squad.reference, leader: isLeader))),
-              if (isLeader)
-                tile('players', 'دعوة لاعبين',
-                    () => push(context, InvitePlayers(squad: squad)))
-              else
-                tile(
-                    'search',
-                    'سكوادات أخرى',
-                    () => push(
-                        context,
-                        Scaffold(
-                            appBar: brandBar(),
-                            body: ListView(children: [SquadDirectory(me: {'name': myName})])))),
-            ],
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: GradientButton(
+              label: 'دعوة لاعبين',
+              icon: 'players',
+              onPressed: () => push(context, InvitePlayers(squad: squad))),
         ),
-        if (isLeader)
-          StreamBuilder(
-            stream: squad.reference.collection('requests').snapshots(),
-            builder: (context, snap) {
-              final requests = snap.data?.docs ?? [];
-              if (requests.isEmpty) return const SizedBox();
-              return Column(children: [
-                SectionTitle('join', 'طلبات الانضمام (${requests.length})'),
-                for (final r in requests)
-                  PersonCard(
-                    id: r.id,
-                    name: '${r['name']}',
-                    subtitle: '${r['role']}',
-                    highlight: true,
-                    onTap: () => openPlayer(context, r.id, myName),
-                    actions: [
-                      IconButton(
-                          icon: const AppIcon('check', size: 30),
-                          onPressed: () => accept(context, r)),
-                      IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => guard(context, () => r.reference.delete())),
-                    ],
-                  ),
-              ]);
-            },
-          ),
-        Roster(
-          // كنعاودو التحميل غير يلا تبدلو الأعضاء
-          key: ValueKey(members.join(',')),
-          members: members,
-          names: names,
-          leaderId: '${squad['leaderId']}',
-          myName: myName,
-          onRemove: isLeader ? (m) => remove(context, m) : null,
-        ),
-        const SectionTitle('history', 'آخر النشاط'),
         StreamBuilder(
-          stream:
-              squad.reference.collection('log').orderBy('at', descending: true).limit(8).snapshots(),
+          stream: squad.reference.collection('requests').snapshots(),
           builder: (context, snap) {
-            final docs = snap.data?.docs ?? [];
-            if (docs.isEmpty) {
-              return const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Text('مازال والو', style: TextStyle(color: muted)));
-            }
-            return Container(
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: cardBox(),
-              child: Column(children: [
-                for (final d in docs)
-                  ListTile(
-                      dense: true,
-                      leading: const AppIcon('check', size: 18),
-                      title: Text('${d['text']}')),
-              ]),
-            );
+            final requests = snap.data?.docs ?? [];
+            if (requests.isEmpty) return const SizedBox();
+            return Column(children: [
+              SectionTitle('join', 'طلبات الانضمام (${requests.length})'),
+              for (final r in requests)
+                PersonCard(
+                  id: r.id,
+                  name: '${r['name']}',
+                  subtitle: '${r['role']}',
+                  highlight: true,
+                  onTap: () => openPlayer(context, r.id, myName),
+                  actions: [
+                    IconButton(
+                        icon: const AppIcon('check', size: 30),
+                        onPressed: () => accept(context, r)),
+                    IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => guard(context, () => r.reference.delete())),
+                  ],
+                ),
+            ]);
           },
         ),
-        const SizedBox(height: 16),
-        TextButton.icon(
-          icon: const AppIcon('leave', size: 20),
-          onPressed: () => leave(context),
-          label: Text(isLeader ? 'مسح السكواد' : 'الخروج من السكواد'),
+      ],
+      Roster(
+        // كنعاودو التحميل غير يلا تبدلو الأعضاء
+        key: ValueKey(members.join(',')),
+        members: members,
+        names: names,
+        leaderId: '${squad['leaderId']}',
+        myName: myName,
+        onRemove: isLeader ? (m) => remove(context, m) : null,
+      ),
+    ]);
+
+    final history = ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+      SquadTrophies(squadId: squad.id),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: OutlinedButton.icon(
+            icon: const AppIcon('crown', size: 20),
+            label: const Text('ترتيب السكوادات'),
+            onPressed: () => push(context, const RankingScreen())),
+      ),
+      const SectionTitle('history', 'آخر النشاط'),
+      StreamBuilder(
+        stream: squad.reference
+            .collection('log')
+            .orderBy('at', descending: true)
+            .limit(15)
+            .snapshots(),
+        builder: (context, snap) {
+          final docs = snap.data?.docs ?? [];
+          if (docs.isEmpty) {
+            return const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Text('مازال والو', style: TextStyle(color: muted)));
+          }
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: cardBox(),
+            child: Column(children: [
+              for (final d in docs)
+                ListTile(
+                    dense: true,
+                    leading: const AppIcon('check', size: 18),
+                    title: Text('${d['text']}')),
+            ]),
+          );
+        },
+      ),
+      const SizedBox(height: 16),
+      TextButton.icon(
+        icon: const AppIcon('leave', size: 20),
+        onPressed: () => leave(context),
+        label: Text(isLeader ? 'مسح السكواد' : 'الخروج من السكواد'),
+      ),
+    ]);
+
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('[${squad['tag']}] ${squad['name']}',
+              style: const TextStyle(fontWeight: FontWeight.w900)),
+          actions: [
+            IconButton(
+                tooltip: 'شارك السكواد',
+                icon: const AppIcon('send'),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(
+                      text: 'انضم لسكواد [${squad['tag']}] ${squad['name']} فـ $appName\n'
+                          'https://orstudio-ma.github.io/squad-hub/'));
+                  if (context.mounted) toast(context, 'تنسخ، لصقو فين ما بغيتي');
+                }),
+          ],
+          bottom: const TabBar(tabs: [
+            Tab(icon: AppIcon('home'), text: 'المقر'),
+            Tab(icon: AppIcon('players'), text: 'الأعضاء'),
+            Tab(icon: AppIcon('trophy'), text: 'الإنجازات'),
+          ]),
         ),
-      ]),
+        body: TabBarView(children: [home, people, history]),
+      ),
     );
   }
 }

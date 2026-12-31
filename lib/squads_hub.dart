@@ -152,7 +152,10 @@ class _SquadDirectoryState extends State<SquadDirectory> {
                   key: ValueKey(d.id),
                   squad: d.data(),
                   onLeader: () => openPlayer(context, '${d['leaderId']}', '${widget.me['name']}'),
-                  action: JoinButton(squadId: d.id, me: widget.me),
+                  action: d.data()['closed'] == true
+                      ? const Text('التسجيل مسدود دابا',
+                          textAlign: TextAlign.center, style: TextStyle(color: muted))
+                      : JoinButton(squadId: d.id, me: widget.me),
                 ),
             ]);
           },

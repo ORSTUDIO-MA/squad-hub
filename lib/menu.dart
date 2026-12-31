@@ -7,6 +7,11 @@ import 'data.dart';
 import 'help.dart';
 import 'plans.dart';
 import 'support.dart';
+import 'avatar.dart';
+import 'perks.dart';
+import 'ranking.dart';
+import 'social.dart';
+import 'tournaments.dart';
 import 'ui.dart';
 
 const appUrl = 'https://orstudio-ma.github.io/squad-hub/';
@@ -117,46 +122,144 @@ class AppMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     void open(Widget page) =>
         Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+    Widget shortcut(String icon, String title, Widget page) => Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => open(page),
+            child: Ink(
+              decoration: cardBox(purple),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                AppIcon(icon, size: 36),
+                const SizedBox(height: 6),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+              ]),
+            ),
+          ),
+        );
+
     Widget item(String icon, String title, VoidCallback onTap) => ListTile(
-          leading: AppIcon(icon, size: 30),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          dense: true,
+          leading: AppIcon(icon, size: 28),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
           trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: muted),
           onTap: onTap,
         );
+
+    Widget section(String title, List<Widget> children) => Container(
+          margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          decoration: cardBox(),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(title,
+                  style: const TextStyle(
+                      color: cyan, fontSize: 12, fontWeight: FontWeight.w900)),
+            ),
+            ...children,
+          ]),
+        );
+
     return Drawer(
       backgroundColor: navy,
       child: SafeArea(
-        child: ListView(children: [
-          const Padding(padding: EdgeInsets.all(16), child: BrandHeader(logo: 80)),
-          const Divider(),
-          item('chat', 'الدعم المباشر', () => openSupportChat(context)),
-          item('support', 'مركز المساعدة', () => open(const HelpScreen())),
-          item(
-              'rules',
-              'قوانين التطبيق',
-              () => open(
-                  const TextPage(title: 'قوانين التطبيق', icon: 'rules', items: appRules))),
-          item(
-              'lock',
-              'الخصوصية',
-              () => open(const TextPage(title: 'الخصوصية', icon: 'lock', items: privacy))),
-          item('send', 'تواصل معنا', () => open(const ContactScreen())),
-          item('crown', 'الاشتراكات', () => open(const PlansScreen())),
-          item('copy', 'شارك التطبيق', () async {
-            await Clipboard.setData(const ClipboardData(text: appUrl));
-            if (context.mounted) toast(context, 'تنسخ الرابط');
-          }),
-          const Divider(),
-          item('logout', 'خروج', () => FirebaseAuth.instance.signOut()),
+        child: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
+          const MenuHeader(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            child: GridView.count(
+              crossAxisCount: 2,
+              childAspectRatio: 1.45,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                shortcut('trophy', 'البطولات', const TournamentsScreen()),
+                shortcut('crown', 'الترتيب', const RankingScreen()),
+                shortcut('players', 'الأصدقاء', const FriendsScreen()),
+                shortcut('gift', 'الاشتراكات', const PlansScreen()),
+              ],
+            ),
+          ),
+          section('المساعدة', [
+            item('chat', 'الدعم المباشر', () => openSupportChat(context)),
+            item('support', 'مركز المساعدة', () => open(const HelpScreen())),
+            item('send', 'تواصل معنا', () => open(const ContactScreen())),
+          ]),
+          section('التطبيق', [
+            item(
+                'rules',
+                'قوانين التطبيق',
+                () => open(
+                    const TextPage(title: 'قوانين التطبيق', icon: 'rules', items: appRules))),
+            item(
+                'lock',
+                'الخصوصية',
+                () => open(const TextPage(title: 'الخصوصية', icon: 'lock', items: privacy))),
+            item('copy', 'شارك التطبيق', () async {
+              await Clipboard.setData(const ClipboardData(text: appUrl));
+              if (context.mounted) toast(context, 'تنسخ الرابط');
+            }),
+          ]),
+          const SizedBox(height: 12),
+          TextButton.icon(
+              icon: const AppIcon('logout', size: 22),
+              label: const Text('خروج'),
+              onPressed: () => FirebaseAuth.instance.signOut()),
           const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Squad Hub $appVersion\nOR STUDIO',
+            padding: EdgeInsets.all(8),
+            child: Text('Squad Hub $appVersion · OR STUDIO',
                 textAlign: TextAlign.center,
                 textDirection: TextDirection.ltr,
-                style: TextStyle(color: muted, height: 1.6)),
+                style: TextStyle(color: muted, fontSize: 12)),
           ),
         ]),
       ),
     );
   }
+}
+
+/// بطاقتك فأعلى القائمة
+class MenuHeader extends StatefulWidget {
+  const MenuHeader({super.key});
+  @override
+  State<MenuHeader> createState() => _MenuHeaderState();
+}
+
+class _MenuHeaderState extends State<MenuHeader> {
+  final stream = db.doc('users/$uid').snapshots();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: stream,
+        builder: (context, snap) {
+          final me = snap.data?.data() ?? {};
+          final name = '${me['name'] ?? ''}';
+          return Container(
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            padding: const EdgeInsets.all(14),
+            decoration: heroBox(),
+            child: Row(children: [
+              Avatar(
+                  id: uid,
+                  name: name,
+                  photo: me['photo'] as String?,
+                  frame: me['frame'] as String?,
+                  size: 60),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  PlanName(uid, name,
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                  Text('ID: ${me['gameId'] ?? ''}',
+                      style: const TextStyle(color: cyan, fontSize: 12)),
+                ]),
+              ),
+              const Image(image: AssetImage('assets/logo.png'), width: 40, height: 40),
+            ]),
+          );
+        },
+      );
 }

@@ -283,21 +283,25 @@ class _TournamentScreenState extends State<TournamentScreen> {
       await Navigator.push(
           context, MaterialPageRoute(builder: (_) => TournamentEditor(tournament: t)));
     } else if (action == 'winner') {
-      final input = TextEditingController();
-      final name = await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('شكون ربح؟'),
-          content: TextField(controller: input, maxLength: 40),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context, input.text.trim()),
-                child: const Text('تأكيد')),
-          ],
-        ),
-      );
-      if (name == null || name.isEmpty || !mounted) return;
-      await guard(context, () => ref.update({'winner': name, 'status': 'done'}));
+      await guard(context, () async {
+        final list = await teams.get();
+        if (!mounted) return;
+        if (list.docs.isEmpty) {
+          toast(context, 'ما كاين حتى سكواد مسجل');
+          return;
+        }
+        final win = await showDialog<QueryDocumentSnapshot<Map<String, dynamic>>>(
+          context: context,
+          builder: (context) => SimpleDialog(title: const Text('شكون ربح؟'), children: [
+            for (final d in list.docs)
+              SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, d),
+                  child: Text('[${d['tag']}] ${d['name']}')),
+          ]),
+        );
+        if (win == null) return;
+        await ref.update({'winner': win['name'], 'winnerId': win.id, 'status': 'done'});
+      });
     } else if (action == 'delete') {
       final navigator = Navigator.of(context);
       await guard(context, () async {

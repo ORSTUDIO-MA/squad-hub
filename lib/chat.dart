@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'avatar.dart';
 import 'data.dart';
 import 'perks.dart';
+import 'player.dart';
+import 'social.dart';
 import 'ui.dart';
 
 typedef Room = DocumentReference<Map<String, dynamic>>;
@@ -101,6 +103,12 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  late final other = widget.dm
+      ? widget.squadRef.id.split('_').firstWhere((x) => x != uid, orElse: () => uid)
+      : null;
+  late final otherStream = other == null ? null : db.doc('users/$other').snapshots();
+  final scroll = ScrollController();
+  bool away = false;
   late final messages = widget.squadRef.collection('messages');
   late final presence = widget.squadRef.collection('presence');
   late final stream = messages.orderBy('at', descending: true).limit(150).snapshots();
@@ -119,6 +127,10 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    scroll.addListener(() {
+      final far = scroll.offset > 400;
+      if (far != away) setState(() => away = far);
+    });
     // كل رسالة جديدة كتبان = تقرات
     reader = messages
         .orderBy('at', descending: true)
@@ -135,6 +147,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void dispose() {
     reader?.cancel();
     ticker?.cancel();
+    scroll.dispose();
     input.dispose();
     focus.dispose();
     super.dispose();
@@ -193,6 +206,11 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     });
   }
+
+  Future<void> shareId() => guard(context, () async {
+        final me = await db.doc('users/$uid').get();
+        send('🎮 ID ديالي: ${me.data()?['gameId']}');
+      });
 
   void react(Msg m, String emoji) {
     final mine = (m.data()['reactions'] as Map?)?[uid];
@@ -285,7 +303,26 @@ class _ChatScreenState extends State<ChatScreen> {
     for (final e in ((data['reactions'] as Map?) ?? {}).values) {
       reactions['$e'] = (reactions['$e'] ?? 0) + 1;
     }
-    return Align(
+    return Dismissible(
+      key: ValueKey('swipe-${m.id}'),
+      direction: DismissDirection.horizontal,
+      dismissThresholds: const {
+        DismissDirection.startToEnd: .25,
+        DismissDirection.endToStart: .25
+      },
+      confirmDismiss: (_) async {
+        setState(() {
+          reply = m;
+          editing = null;
+        });
+        focus.requestFocus();
+        return false;
+      },
+      background: const Align(
+          alignment: AlignmentDirectional.centerStart, child: Icon(Icons.reply, color: cyan)),
+      secondaryBackground: const Align(
+          alignment: AlignmentDirectional.centerEnd, child: Icon(Icons.reply, color: cyan)),
+      child: Align(
       alignment: mine ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
       child: GestureDetector(
         onTap: () => actions(m),
@@ -351,6 +388,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -383,8 +421,20 @@ class _ChatScreenState extends State<ChatScreen> {
                   if (snap.hasError) return Center(child: Text('${snap.error}'));
                   if (!snap.hasData) return const Center(child: CircularProgressIndicator());
                   final docs = snap.data!.docs;
-                  if (docs.isEmpty) return const Center(child: Text('بدا الهدرة 👋'));
+                  if (docs.isEmpty) {
+                    return Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const AppIcon('chat', size: 72),
+                        const SizedBox(height: 8),
+                        const Text('بدا الهدرة 👋'),
+                        TextButton(
+                            onPressed: () => send('سلام! جاهز نلعبو؟ 🎮'),
+                            child: const Text('صيفط: سلام! جاهز نلعبو؟')),
+                      ]),
+                    );
+                  }
                   return ListView.builder(
+                    controller: scroll,
                     reverse: true,
                     padding: const EdgeInsets.all(10),
                     itemCount: docs.length,
@@ -451,20 +501,50 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           flexibleSpace: Container(decoration: chatBar),
-          title: Row(children: [
-            AppIcon(widget.dm ? 'profile' : 'squad', size: 30),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.title,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                const Text('SQUAD HUB',
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(fontSize: 10, letterSpacing: 2, color: cyan)),
-              ]),
-            ),
-          ]),
+          title: StreamBuilder(
+            stream: otherStream,
+            builder: (context, snap) {
+              final p = snap.data?.data();
+              final status = !widget.dm
+                  ? 'SQUAD HUB'
+                  : p == null
+                      ? ''
+                      : isOnline(p['lastSeen'])
+                          ? '🟢 متصل دابا'
+                          : p['lastSeen'] == null
+                              ? ''
+                              : 'آخر ظهور ${lastSeen(p['lastSeen'])}';
+              return InkWell(
+                onTap: other == null ? null : () => openPlayer(context, other!, widget.name),
+                child: Row(children: [
+                  if (other == null)
+                    const AppIcon('squad', size: 36)
+                  else
+                    Avatar(
+                        id: other,
+                        name: widget.title,
+                        photo: p?['photo'] as String?,
+                        frame: p?['frame'] as String?,
+                        size: 40),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(widget.title,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                      Text(status, style: const TextStyle(fontSize: 11, color: cyan)),
+                    ]),
+                  ),
+                ]),
+              );
+            },
+          ),
+          actions: [
+            IconButton(
+                tooltip: 'صيفط ID ديالي',
+                icon: const AppIcon('controller', size: 28),
+                onPressed: shareId),
+          ],
         ),
         body: ChatBackground(
           child: SafeArea(
@@ -483,7 +563,22 @@ class _ChatScreenState extends State<ChatScreen> {
                 );
               },
             ),
-            Expanded(child: messageList()),
+            Expanded(
+              child: Stack(children: [
+                messageList(),
+                if (away)
+                  Positioned(
+                    bottom: 8,
+                    left: 8,
+                    child: FloatingActionButton.small(
+                        heroTag: 'down',
+                        backgroundColor: purple,
+                        onPressed: () => scroll.animateTo(0,
+                            duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
+                        child: const Icon(Icons.keyboard_arrow_down, color: Colors.white)),
+                  ),
+              ]),
+            ),
             if (reply != null)
               banner(Icons.reply, '${reply!['name']}: ${reply!['text']}',
                   () => setState(() => reply = null)),
@@ -547,6 +642,8 @@ class _ChatListState extends State<ChatList> {
   final squads = db.collection('squads').where('members', arrayContains: uid).limit(1).snapshots();
   final dms = db.collection('dms').where('members', arrayContains: uid).snapshots();
 
+  String search = '';
+
   void open(Widget screen) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
@@ -558,6 +655,16 @@ class _ChatListState extends State<ChatList> {
           const Padding(
             padding: EdgeInsets.all(12),
             child: Text('الدردشة', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TextField(
+              onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
+              decoration: const InputDecoration(
+                  prefixIcon:
+                      Padding(padding: EdgeInsets.all(10), child: AppIcon('search', size: 20)),
+                  hintText: 'قلب فالمحادثات'),
+            ),
           ),
           StreamBuilder(
             stream: squads,
@@ -585,7 +692,7 @@ class _ChatListState extends State<ChatList> {
                   title: Text('${squad['name']}',
                       style: const TextStyle(fontWeight: FontWeight.w900)),
                   trailing: const AppIcon('chat', size: 30),
-                  subtitle: const Text('دردشة السكواد'),
+                  subtitle: LastMessage(key: ValueKey(squad.id), room: squad.reference),
                   onTap: () => open(ChatScreen(
                       squadRef: squad.reference,
                       name: widget.myName,
@@ -605,6 +712,8 @@ class _ChatListState extends State<ChatList> {
               if (snap.hasError) return Center(child: Text('${snap.error}'));
               final docs = [...?snap.data?.docs]
                 ..sort((a, b) => (b['lastAt'] as Timestamp).compareTo(a['lastAt'] as Timestamp));
+              docs.removeWhere(
+                  (d) => !'${(d['names'] as Map).values.join(' ')}'.toLowerCase().contains(search));
               if (docs.isEmpty) {
                 return const Padding(
                   padding: EdgeInsets.all(12),
@@ -629,7 +738,10 @@ class _ChatListState extends State<ChatList> {
         (seen == null || seen.compareTo(room['lastAt'] as Timestamp) < 0);
     return Card(
       child: ListTile(
-        leading: UserAvatar(key: ValueKey(other), id: '$other', name: name),
+        leading: Stack(alignment: Alignment.bottomLeft, children: [
+          UserAvatar(key: ValueKey(other), id: '$other', name: name, size: 50),
+          OnlineMark(key: ValueKey('on-$other'), id: '$other'),
+        ]),
         title: PlanName('$other', name, style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text('${room['lastText']}', maxLines: 1, overflow: TextOverflow.ellipsis),
         trailing: unread
@@ -641,4 +753,49 @@ class _ChatListState extends State<ChatList> {
       ),
     );
   }
+}
+
+/// آخر رسالة فدردشة السكواد
+class LastMessage extends StatefulWidget {
+  final Room room;
+  const LastMessage({super.key, required this.room});
+  @override
+  State<LastMessage> createState() => _LastMessageState();
+}
+
+class _LastMessageState extends State<LastMessage> {
+  late final stream =
+      widget.room.collection('messages').orderBy('at', descending: true).limit(1).snapshots();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: stream,
+        builder: (context, snap) {
+          final docs = snap.data?.docs ?? [];
+          return Text(
+              docs.isEmpty ? 'دردشة السكواد' : '${docs.first['name']}: ${docs.first['text']}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: muted));
+        },
+      );
+}
+
+class OnlineMark extends StatefulWidget {
+  final String id;
+  const OnlineMark({super.key, required this.id});
+  @override
+  State<OnlineMark> createState() => _OnlineMarkState();
+}
+
+class _OnlineMarkState extends State<OnlineMark> {
+  late final stream = db.doc('users/${widget.id}').snapshots();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: stream,
+        builder: (context, snap) => isOnline(snap.data?.data()?['lastSeen'])
+            ? const Icon(Icons.circle, size: 15, color: Color(0xFF3DFF8B))
+            : const SizedBox(),
+      );
 }

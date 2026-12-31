@@ -57,6 +57,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   data: p,
                   extra: Text('$gameName ID: ${p['gameId']}',
                       style: const TextStyle(color: cyan))),
+              if ((p['bio'] as String? ?? '').isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: cardBox(),
+                  child: Text('${p['bio']}', style: const TextStyle(height: 1.6)),
+                ),
               const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 3,

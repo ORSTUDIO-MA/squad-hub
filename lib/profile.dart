@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'admin.dart';
 import 'avatar.dart';
@@ -12,6 +11,9 @@ import 'plans.dart';
 import 'perks.dart';
 import 'social.dart';
 import 'identity.dart';
+import 'idcard.dart';
+import 'player.dart';
+import 'ranking.dart';
 import 'ui.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -38,137 +40,224 @@ class _ProfileViewState extends State<ProfileView> {
   Map<String, dynamic> get me => widget.me;
   String v(String k) => '${me[k] ?? '—'}';
 
-  Future<void> copy(String text, String done) async {
-    await Clipboard.setData(ClipboardData(text: text));
-    if (mounted) toast(context, done);
+  void push(Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+  void edit() => push(EditProfile(me: me));
+
+  Future<void> editBio() async {
+    final input = TextEditingController(text: me['bio'] as String? ?? '');
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('نبذة عليك'),
+        content: TextField(controller: input, maxLength: 150, maxLines: 3),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, input.text.trim()),
+              child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (value == null || !mounted) return;
+    await guard(context, () => db.doc('users/$uid').update({'bio': value}));
   }
 
-  BoxDecoration box([Color border = line]) => BoxDecoration(
-      color: panel,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: border));
-
-  Widget info(String icon, String title, String value) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: box(),
-        child: Row(children: [
-          AppIcon(icon, size: 30),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(color: muted, fontSize: 12)),
+  Widget stat(String icon, String value, String label, [VoidCallback? onTap]) => Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: cardBox(),
+            child: Column(children: [
+              AppIcon(icon, size: 28),
               Text(value,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800)),
+                  style:
+                      const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: cyan)),
+              Text(label, style: const TextStyle(color: muted, fontSize: 11)),
             ]),
           ),
-        ]),
-      );
-
-  Widget pair(Widget a, Widget b) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(children: [
-          Expanded(child: a),
-          const SizedBox(width: 10),
-          Expanded(child: b),
-        ]),
-      );
-
-  Widget header() => Column(children: [
-        PlayerHero(
-          id: uid,
-          data: me,
-          onPhoto: () => changePhoto(context),
-          extra: ActionChip(
-              avatar: const AppIcon('copy', size: 18),
-              label: Text('ID: ${v('gameId')}'),
-              onPressed: () => copy(v('gameId'), 'تنسخ الـ ID')),
         ),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          TextButton(
-              onPressed: () => changePhoto(context),
-              child: Text(me['photo'] == null ? 'زيد تصويرتك' : 'بدل التصويرة')),
-          if (me['photo'] != null)
-            TextButton(
-                onPressed: () => guard(context,
-                    () async {
-                      await db.doc('users/$uid').update({'photo': FieldValue.delete()});
-                      await syncPostPhoto(null);
-                    }),
-                child: const Text('حيد التصويرة', style: TextStyle(color: muted))),
-        ]),
-        // كتبان غير للمشتركين Premium و Plus
-        ValueListenableBuilder(
-          valueListenable: Perks.all,
-          builder: (context, _, __) => Perks.rank(uid) < 2
-              ? const SizedBox()
-              : Container(
-              decoration: cardBox(gold),
-              child: ListTile(
-                leading: const IconTile('crown', size: 44),
-                title: const Text('خانة المشتركين',
-                    style: TextStyle(color: gold, fontWeight: FontWeight.w900)),
-                subtitle: const Text('الإطار، الغلاف والألوان',
-                    style: TextStyle(color: muted, fontSize: 12)),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => Navigator.push(
-                    context, MaterialPageRoute(builder: (_) => const CustomizeScreen())),
-              ),
-            ),
-        ),
-      ]);
+      );
 
   Widget completion() {
-    final done = [
-      me['photo'] != null,
-      (me['traits'] as List? ?? []).isNotEmpty,
-      me['time'] != null,
-      me['mode'] != null,
-    ].where((x) => x).length;
-    final value = (4 + done) / 8;
-    if (value >= 1) return const SizedBox();
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('البروفايل كامل ${(value * 100).round()}%',
-            style: const TextStyle(color: muted, fontSize: 12)),
-        const SizedBox(height: 6),
+    final missing = [
+      if (me['photo'] == null) ('image', 'زيد تصويرتك', () => changePhoto(context)),
+      if ((me['bio'] as String? ?? '').isEmpty) ('draw', 'كتب نبذة عليك', editBio),
+      if ((me['traits'] as List? ?? []).isEmpty) ('level', 'اختار الصفات ديالك', edit),
+    ];
+    if (missing.isEmpty) return const SizedBox();
+    final value = (3 - missing.length) / 3;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: cardBox(cyan),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('كمل البروفايل ديالك', style: TextStyle(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
         LinearProgressIndicator(
-            value: value, minHeight: 8, borderRadius: BorderRadius.circular(8), color: cyan),
+            value: .4 + value * .6,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(8),
+            color: cyan),
+        for (final m in missing)
+          ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: AppIcon(m.$1, size: 24),
+              title: Text(m.$2),
+              trailing: const Icon(Icons.add_circle, color: cyan),
+              onTap: m.$3),
       ]),
     );
   }
 
-  Widget squadCard(Map<String, dynamic> squad) {
-    final names = (squad['memberNames'] as Map).values.map((e) => '$e').toList();
-    return Container(
-      margin: const EdgeInsets.only(top: 6),
-      padding: const EdgeInsets.all(14),
-      decoration: box(purple),
-      child: Row(children: [
-        const AppIcon('squad', size: 44),
-        const SizedBox(width: 12),
+  Widget detail(String icon, String title, String value) => Container(
+        padding: const EdgeInsets.all(8),
+        decoration: cardBox(),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AppIcon(icon, size: 28),
+          const SizedBox(height: 4),
+          Text(title, style: const TextStyle(color: muted, fontSize: 11)),
+          Text(value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+        ]),
+      );
+
+  Widget mine(Map<String, dynamic>? squad, String? squadId) {
+    final friends = (me['friends'] as List? ?? []).length;
+    final bio = me['bio'] as String? ?? '';
+    return ListView(padding: const EdgeInsets.all(12), children: [
+      PlayerHero(
+        id: uid,
+        data: me,
+        onPhoto: () => changePhoto(context),
+        extra: ActionChip(
+            avatar: const AppIcon('copy', size: 18),
+            label: Text('ID: ${v('gameId')}'),
+            onPressed: () => copyText(context, v('gameId'), 'تنسخ الـ ID')),
+      ),
+      if (me['photo'] != null)
+        TextButton(
+            onPressed: () => guard(context, () async {
+                  await db.doc('users/$uid').update({'photo': FieldValue.delete()});
+                  await syncPostPhoto(null);
+                }),
+            child: const Text('حيد التصويرة', style: TextStyle(color: muted))),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: GradientButton(label: 'تعديل', icon: 'draw', onPressed: edit)),
+        const SizedBox(width: 8),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('[${squad['tag']}] ${squad['name']}',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 6),
-            Wrap(spacing: 4, children: [
-              for (final n in names.take(5))
-                CircleAvatar(
-                    radius: 13,
-                    backgroundColor: line,
-                    child: Text(n.characters.first.toUpperCase(),
-                        style: const TextStyle(fontSize: 12))),
-              if (names.length > 5) Text('+${names.length - 5}'),
-            ]),
-          ]),
+          child: OutlinedButton.icon(
+              icon: const AppIcon('profile', size: 20),
+              label: const Text('بطاقة اللاعب'),
+              onPressed: () => push(IdCardScreen(
+                  me: me, squad: squad == null ? null : '${squad['name']}'))),
         ),
-        TextButton(onPressed: () => widget.go?.call(2), child: const Text('سكوادي')),
       ]),
-    );
+      const SizedBox(height: 12),
+      Row(children: [
+        stat('players', '$friends', 'الأصدقاء', () => push(const FriendsScreen())),
+        stat('squad', squad == null ? '—' : '${(squad['members'] as List).length}', 'السكواد',
+            () => widget.go?.call(2)),
+        stat('chat', '${Perks.usedToday}', 'رسائل اليوم'),
+      ]),
+      completion(),
+      // كتبان غير للمشتركين Premium و Plus
+      ValueListenableBuilder(
+        valueListenable: Perks.all,
+        builder: (context, _, __) => Perks.rank(uid) < 2
+            ? const SizedBox()
+            : Container(
+                margin: const EdgeInsets.only(top: 12),
+                decoration: cardBox(gold),
+                child: ListTile(
+                  leading: const IconTile('crown', size: 44),
+                  title: const Text('خانة المشتركين',
+                      style: TextStyle(color: gold, fontWeight: FontWeight.w900)),
+                  subtitle: const Text('الإطار، الغلاف والألوان',
+                      style: TextStyle(color: muted, fontSize: 12)),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => push(const CustomizeScreen()),
+                ),
+              ),
+      ),
+      Container(
+        margin: const EdgeInsets.only(top: 12),
+        decoration: cardBox(),
+        child: ListTile(
+          title: const Text('نبذة عليا', style: TextStyle(color: muted, fontSize: 12)),
+          subtitle: Text(bio.isEmpty ? 'ضغط باش تكتب شي حاجة على راسك' : bio,
+              style: const TextStyle(color: Colors.white, height: 1.6)),
+          trailing: const AppIcon('draw', size: 22),
+          onTap: editBio,
+        ),
+      ),
+      const SizedBox(height: 12),
+      GridView.count(
+        crossAxisCount: 3,
+        childAspectRatio: 1.05,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          detail('controller', 'اللعبة', gameName),
+          detail('chat', 'اللغة', v('lang')),
+          detail('history', 'وقت اللعب', v('time')),
+          detail('tactics', 'المود', v('mode')),
+          detail('support', 'الميكرو', me['mic'] == false ? 'بلا' : 'عندي'),
+          detail('map_pin', 'البلد', v('country')),
+        ],
+      ),
+      if (squadId != null) SquadTrophies(key: ValueKey(squadId), squadId: squadId),
+    ]);
   }
+
+  Widget row(String icon, String title, VoidCallback onTap) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: cardBox(),
+        child: ListTile(
+          leading: AppIcon(icon, size: 30),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: muted),
+          onTap: onTap,
+        ),
+      );
+
+  Widget account() => ListView(padding: const EdgeInsets.all(12), children: [
+        ValueListenableBuilder(
+          valueListenable: Perks.all,
+          builder: (context, _, __) {
+            final plan = Perks.of(uid);
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(8),
+              decoration: cardBox(planColors[plan] ?? line),
+              child: ListTile(
+                leading: Icon(planIcons[plan] ?? Icons.sports_esports,
+                    color: planColors[plan] ?? muted, size: 36),
+                title: Text('خطتك: ${planTitles[plan]}',
+                    style: const TextStyle(fontWeight: FontWeight.w900)),
+                subtitle: Text('رسائل اليوم: ${Perks.usedToday} / ${messageLimits[plan]}'),
+              ),
+            );
+          },
+        ),
+        const AccountTools(),
+        row('crown', 'الاشتراكات', () => push(const PlansScreen())),
+        row('players', 'الأصدقاء ديالي', () => push(const FriendsScreen())),
+        row('support', 'المساعدة والدعم', () => push(const HelpScreen())),
+        row('logout', 'خروج', () => FirebaseAuth.instance.signOut()),
+        const SizedBox(height: 16),
+        TextButton(
+            onPressed: deleteAccount,
+            child: const Text('مسح الحساب', style: TextStyle(color: Colors.redAccent))),
+      ]);
 
   Future<void> deleteAccount() async {
     final ok = await showDialog<bool>(
@@ -203,88 +292,29 @@ class _ProfileViewState extends State<ProfileView> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: brandBar(actions: [
-          IconButton(
-              tooltip: 'خروج',
-              icon: const AppIcon('logout'),
-              onPressed: () => FirebaseAuth.instance.signOut()),
-        ]),
-        body: ListView(padding: const EdgeInsets.all(12), children: [
-          header(),
-          completion(),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-              child: GradientButton(
-                label: 'تعديل البروفايل',
-                icon: 'draw',
-                onPressed: () => Navigator.push(
-                    context, MaterialPageRoute(builder: (_) => EditProfile(me: me))),
-              ),
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 2,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('حسابي', style: TextStyle(fontWeight: FontWeight.w900)),
+            bottom: const TabBar(tabs: [
+              Tab(icon: AppIcon('profile'), text: 'بروفايلي'),
+              Tab(icon: AppIcon('lock'), text: 'الحساب'),
+            ]),
+          ),
+          body: TabBarView(children: [
+            StreamBuilder(
+              stream: squadStream,
+              builder: (context, snap) {
+                final docs = snap.data?.docs ?? [];
+                return docs.isEmpty
+                    ? mine(null, null)
+                    : mine(docs.first.data(), docs.first.id);
+              },
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                icon: const AppIcon('send', size: 18),
-                label: const Text('شارك البروفايل'),
-                onPressed: () => copy(
-                    '${v('name')} · $gameName ID: ${v('gameId')} · ${v('role')} · ${v('level')}\n'
-                        'https://orstudio-ma.github.io/squad-hub/',
-                    'تنسخ البروفايل، لصقو فين ما بغيتي'),
-              ),
-            ),
+            account(),
           ]),
-          const SizedBox(height: 10),
-          pair(info('controller', 'اللعبة', gameName), info('crosshair', 'الرول', v('role'))),
-          pair(info('chat', 'اللغة', v('lang')), info('history', 'وقت اللعب', v('time'))),
-          pair(info('tactics', 'المود المفضل', v('mode')),
-              info('support', 'الميكرو', me['mic'] == false ? 'بلا ميكرو' : 'عندي ميكرو')),
-          StreamBuilder(
-            stream: squadStream,
-            builder: (context, snap) {
-              final docs = snap.data?.docs ?? [];
-              return docs.isEmpty ? const SizedBox() : squadCard(docs.first.data());
-            },
-          ),
-          const SizedBox(height: 16),
-          ValueListenableBuilder(
-            valueListenable: Perks.all,
-            builder: (context, _, __) {
-              final plan = Perks.of(uid);
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                decoration: cardBox(planColors[plan] ?? line),
-                child: ListTile(
-                  leading: Icon(planIcons[plan] ?? Icons.sports_esports,
-                      color: planColors[plan] ?? muted, size: 32),
-                  title: Text('خطتك: ${planTitles[plan]}'),
-                  subtitle:
-                      Text('رسائل اليوم: ${Perks.usedToday} / ${messageLimits[plan]}'),
-                ),
-              );
-            },
-          ),
-          OutlinedButton.icon(
-              icon: const AppIcon('players', size: 20),
-              label: const Text('الأصدقاء ديالي'),
-              onPressed: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const FriendsScreen()))),
-          const SizedBox(height: 8),
-          GradientButton(
-              label: 'الاشتراكات',
-              icon: 'crown',
-              onPressed: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const PlansScreen()))),
-          const SizedBox(height: 8),
-          const AccountTools(),
-          OutlinedButton.icon(
-              icon: const AppIcon('support', size: 20),
-              label: const Text('المساعدة والدعم'),
-              onPressed: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const HelpScreen()))),
-          TextButton(onPressed: deleteAccount, child: const Text('مسح الحساب')),
-        ]),
+        ),
       );
 }
 

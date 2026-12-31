@@ -70,18 +70,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget action(String icon, String label, VoidCallback onTap) => Expanded(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Column(children: [
-            IconTile(icon, size: 60),
-            const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-          ]),
-        ),
-      );
-
   Widget title(String icon, String text, [Widget? trailing]) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
         child: Row(children: [
@@ -246,15 +234,6 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           const SponsorCard(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
-            child: Row(children: [
-              action('search', 'قلب', () => widget.go(1)),
-              action('create', 'إعلان', openAds),
-              action('trophy', 'البطولات', () => push(const TournamentsScreen())),
-              action('chat', 'الدردشة', () => widget.go(3)),
-            ]),
-          ),
           squadSection(),
           tournaments(),
           friends(),

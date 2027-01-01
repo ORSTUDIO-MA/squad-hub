@@ -36,8 +36,17 @@ class App extends StatelessWidget {
         title: appName,
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        builder: (context, child) =>
-            Directionality(textDirection: TextDirection.rtl, child: child!),
+        // فالحاسوب والتابليت التطبيق كيبقى فالوسط بعرض مريح
+        builder: (context, child) => Directionality(
+              textDirection: TextDirection.rtl,
+              child: ColoredBox(
+                color: const Color(0xFF030210),
+                child: Center(
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640), child: child),
+                ),
+              ),
+            ),
         home: Splash(
           child: StreamBuilder<User?>(
             stream: FirebaseAuth.instance.authStateChanges(),

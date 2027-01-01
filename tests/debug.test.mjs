@@ -22,8 +22,9 @@ test('debug', async () => {
     for (const [a, b] of edits) rules = rules.split(a).join(b);
     const env = await initializeTestEnvironment({ projectId: `demo-${name.toLowerCase()}`, firestore: { rules, host: '127.0.0.1', port: 8080 } });
     await env.withSecurityRulesDisabled(async (c) => {
-      await setDoc(doc(c.firestore(), 'users/ali'), { name: 'ali' });
-      await setDoc(doc(c.firestore(), 'squads/s1'), { leaderId: 'ali', members: ['ali'] });
+      const f = c.firestore();
+      await setDoc(doc(f, 'users/ali'), { name: 'ali' });
+      await setDoc(doc(f, 'squads/s1'), { leaderId: 'ali', members: ['ali'] });
     });
     const db = env.authenticatedContext('ali').firestore();
     const out = [];

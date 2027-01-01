@@ -88,20 +88,37 @@ Future<void> sendMessage(BuildContext context, DocumentReference<Map<String, dyn
     throw const LimitReached();
   }
   final message = room.collection('messages').doc();
-  final batch = db.batch();
-  batch.set(db.doc('usage/$uid'), {
-    'day': Perks.today,
-    'count': Perks.usageDay == '${Perks.today}' ? FieldValue.increment(1) : 1,
-    'msg': message.id,
-    'at': FieldValue.serverTimestamp(),
-  });
-  batch.set(message, data);
+  final usage = db.doc('usage/$uid');
+
+  Future<void> write(bool sameDay) {
+    final batch = db.batch();
+    // merge ضرورية: بلاها increment كيرجع العداد لـ 1 والقواعد كترفض الرسالة
+    batch.set(
+        usage,
+        {
+          'day': Perks.today,
+          'count': sameDay ? FieldValue.increment(1) : 1,
+          'msg': message.id,
+          'at': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true));
+    batch.set(message, data);
+    return batch.commit();
+  }
+
   try {
-    await batch.commit();
+    await write(Perks.usageDay == '${Perks.today}');
   } on FirebaseException catch (e) {
     if (e.code != 'permission-denied') rethrow;
-    // القواعد القديمة مازال ما تبدلوش
-    await message.set(data);
+    // العداد اللي فالهاتف يقدر يكون قديم: نقراوه من السيرفر ونعاودو
+    try {
+      final now = await usage.get(const GetOptions(source: Source.server));
+      await write('${now.data()?['day']}' == '${Perks.today}');
+    } on FirebaseException catch (e) {
+      if (e.code != 'permission-denied') rethrow;
+      // القواعد القديمة مازال ما تبدلوش
+      await message.set(data);
+    }
   }
 }
 

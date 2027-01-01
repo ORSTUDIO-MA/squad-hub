@@ -31,7 +31,7 @@ const day = () => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d
 function send(db, uid, room, first) {
   const msg = doc(collection(db, `${room}/messages`));
   const b = writeBatch(db);
-  b.set(doc(db, `usage/${uid}`), { day: day(), count: first ? 1 : increment(1), msg: msg.id, at: serverTimestamp() });
+  b.set(doc(db, `usage/${uid}`), { day: day(), count: first ? 1 : increment(1), msg: msg.id, at: serverTimestamp() }, { merge: true });
   b.set(msg, { uid, name: uid, text: 'salam', at: Timestamp.now() });
   return b.commit();
 }
@@ -117,6 +117,20 @@ test('الحد اليومي', async () => {
   await ok(send(as('sami'), 'sami', 'squads/s1', false));
   await no(setDoc(doc(as('sami'), 'plans/sami'), { plan: 'plus' }));
   await ok(getDocs(collection(guest(), 'plans')));
+});
+
+test('العداد: يوم جديد، وبلا merge مرفوض', async () => {
+  await env.withSecurityRulesDisabled((c) =>
+    setDoc(doc(c.firestore(), 'usage/ali'), { day: 20000101, count: 90, msg: 'x', at: Timestamp.now() }));
+  await ok(send(as('ali'), 'ali', 'squads/s1', true));
+  for (let i = 0; i < 3; i++) await ok(send(as('ali'), 'ali', 'squads/s1', false));
+  // الغلط القديم: set بلا merge مع increment
+  const db = as('ali');
+  const msg = doc(collection(db, 'squads/s1/messages'));
+  const b = writeBatch(db);
+  b.set(doc(db, 'usage/ali'), { day: day(), count: increment(1), msg: msg.id, at: serverTimestamp() });
+  b.set(msg, { uid: 'ali', name: 'ali', text: 'salam', at: Timestamp.now() });
+  await no(b.commit());
 });
 
 test('الدردشة الخاصة', async () => {

@@ -115,6 +115,14 @@ service cloud.firestore {
               || (resource.data.uid == me() && !squad(squadId).boardLocked));
       }
 
+      // صور الخرائط: القائد كيرفعها والأعضاء كيشوفوها
+      match /maps/{id} {
+        allow read: if signedIn() && me() in squad(squadId).members;
+        allow create, update: if signedIn() && squad(squadId).leaderId == me()
+          && request.resource.data.image.size() <= 1000000;
+        allow delete: if signedIn() && squad(squadId).leaderId == me();
+      }
+
       match /plans/{id} {
         allow read, create: if signedIn() && me() in squad(squadId).members;
         allow delete: if signedIn() && squad(squadId).leaderId == me();

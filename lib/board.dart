@@ -1,10 +1,15 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'package:image_picker/image_picker.dart';
+
+import 'avatar.dart';
 import 'data.dart';
 import 'perks.dart';
+import 'tournaments.dart' show maps;
 import 'ui.dart';
 
 const colors = [Colors.red, Colors.blue, Colors.green, Colors.yellow, Colors.white];
@@ -29,6 +34,10 @@ Widget toolLabel(String key) {
 
 const shapes = ['pen', 'arrow', 'line', 'circle'];
 
+/// كل خريطة عندها لوحتها. 'grid' هي اللوحة العادية
+const boards = ['grid', ...maps];
+String boardTitle(String board) => board == 'grid' ? 'لوحة فارغة' : board;
+
 /// النقط كتسجل بين 0 و 1 باش اللوحة تبان بحال بحال فكل تيليفون
 class BoardScreen extends StatefulWidget {
   final DocumentReference<Map<String, dynamic>> squadRef;
@@ -43,6 +52,36 @@ class _BoardScreenState extends State<BoardScreen> {
   late final plans = widget.squadRef.collection('plans');
   late final strokeStream = strokes.orderBy('at').snapshots();
 
+  String board = 'grid';
+  late var mapStream = widget.squadRef.collection('maps').doc(board).snapshots();
+
+  void selectBoard(String value) => setState(() {
+        board = value;
+        draft = [];
+        mapStream = widget.squadRef.collection('maps').doc(value).snapshots();
+      });
+
+  static String boardOf(Map<String, dynamic> s) => s['board'] as String? ?? 'grid';
+
+  /// القائد كيرفع سكرين شوت ديال الخريطة من اللعبة
+  Future<void> uploadMap() async {
+    final target = board;
+    final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery, maxWidth: 640, maxHeight: 640, imageQuality: 70);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    if (bytes.length > 750000) {
+      toast(context, 'التصويرة كبيرة بزاف، قصها وعاود');
+      return;
+    }
+    await guard(context, () async {
+      await widget.squadRef.collection('maps').doc(target).set(
+          {'image': base64Encode(bytes), 'at': FieldValue.serverTimestamp()});
+      if (mounted) toast(context, 'تزادت الخريطة');
+    });
+  }
+
   String tool = 'pen';
   int color = 0;
   List<Offset> draft = [];
@@ -51,6 +90,7 @@ class _BoardScreenState extends State<BoardScreen> {
   Map<String, dynamic> stroke(String name) => {
         'uid': uid,
         'name': name,
+        'board': board,
         'tool': tool,
         'color': colors[color].value,
         'p': [for (final o in draft) ...[o.dx, o.dy]],
@@ -125,7 +165,8 @@ class _BoardScreenState extends State<BoardScreen> {
         return;
       }
       await plans.add({
-        'title': 'خطة ${saved.docs.length + 1}',
+        'title': 'خطة ${saved.docs.length + 1} · ${boardTitle(board)}',
+        'board': board,
         'strokes': [for (final d in docs) d.data()],
         'at': FieldValue.serverTimestamp(),
       });
@@ -155,14 +196,18 @@ class _BoardScreenState extends State<BoardScreen> {
         ]),
       );
       if (plan == null) return;
+      final target = plan.data()['board'] as String? ?? 'grid';
+      final current = await strokes.get();
       final batch = db.batch();
-      for (final d in docs) {
-        batch.delete(d.reference);
+      for (final d in current.docs) {
+        if (boardOf(d.data()) == target) batch.delete(d.reference);
       }
       for (final s in plan['strokes'] as List) {
-        batch.set(strokes.doc(), {...Map<String, dynamic>.from(s as Map), 'uid': uid});
+        batch.set(strokes.doc(),
+            {...Map<String, dynamic>.from(s as Map), 'uid': uid, 'board': target});
       }
       await batch.commit();
+      if (mounted) selectBoard(target);
     });
   }
 
@@ -189,7 +234,7 @@ class _BoardScreenState extends State<BoardScreen> {
               IconButton(icon: const AppIcon('history'), onPressed: canDraw ? undo : null),
               IconButton(icon: const AppIcon('save'), onPressed: savePlan),
               if (leader) ...[
-                IconButton(icon: const AppIcon('image'), onPressed: openPlan),
+                IconButton(icon: const Icon(Icons.folder_open), onPressed: openPlan),
                 IconButton(
                     icon: AppIcon(locked ? 'lock' : 'unlock'),
                     onPressed: () => guard(
@@ -197,7 +242,24 @@ class _BoardScreenState extends State<BoardScreen> {
                 IconButton(icon: const AppIcon('delete'), onPressed: clear),
               ],
             ]),
-            body: Column(children: [
+            body: ListView(physics: const NeverScrollableScrollPhysics(), children: [
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  children: [
+                    for (final b in boards)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ChoiceChip(
+                            label: Text(boardTitle(b)),
+                            selected: board == b,
+                            onSelected: (_) => selectBoard(b)),
+                      ),
+                  ],
+                ),
+              ),
               AspectRatio(
                 aspectRatio: 1,
                 child: LayoutBuilder(builder: (context, box) {
@@ -214,23 +276,47 @@ class _BoardScreenState extends State<BoardScreen> {
                           }
                         : null,
                     child: StreamBuilder(
-                      stream: strokeStream,
-                      builder: (context, snap) {
-                        docs = snap.data?.docs ?? [];
-                        return ClipRect(
-                          child: CustomPaint(
-                            size: Size.infinite,
-                            painter: BoardPainter([
-                              for (final d in docs) d.data(),
-                              if (draft.isNotEmpty) stroke(name),
-                            ]),
+                      stream: mapStream,
+                      builder: (context, map) {
+                        final image =
+                            board == 'grid' ? null : map.data?.data()?['image'] as String?;
+                        final bytes = image == null ? null : photoBytes(image);
+                        return Stack(fit: StackFit.expand, children: [
+                          if (bytes != null)
+                            ColoredBox(
+                              color: navy,
+                              child: Image.memory(bytes,
+                                  fit: BoxFit.contain, gaplessPlayback: true),
+                            ),
+                          StreamBuilder(
+                            stream: strokeStream,
+                            builder: (context, snap) {
+                              docs = [
+                                for (final d in snap.data?.docs ?? [])
+                                  if (boardOf(d.data()) == board) d
+                              ];
+                              return ClipRect(
+                                child: CustomPaint(
+                                  size: Size.infinite,
+                                  painter: BoardPainter([
+                                    for (final d in docs) d.data(),
+                                    if (draft.isNotEmpty) stroke(name),
+                                  ], overImage: bytes != null),
+                                ),
+                              );
+                            },
                           ),
-                        );
+                        ]);
                       },
                     ),
                   );
                 }),
               ),
+              if (leader && board != 'grid')
+                TextButton.icon(
+                    onPressed: uploadMap,
+                    icon: const AppIcon('image', size: 20),
+                    label: Text('صورة خريطة $board من الهاتف')),
               Wrap(alignment: WrapAlignment.center, children: [
                 for (final t in tools.entries)
                   ChoiceChip(
@@ -254,7 +340,8 @@ class _BoardScreenState extends State<BoardScreen> {
 
 class BoardPainter extends CustomPainter {
   final List<Map<String, dynamic>> strokes;
-  BoardPainter(this.strokes);
+  final bool overImage;
+  BoardPainter(this.strokes, {this.overImage = false});
 
   void text(Canvas canvas, String value, Offset at, double size, Color color) {
     final painter = TextPainter(
@@ -266,12 +353,14 @@ class BoardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF0D1240));
-    final grid = Paint()..color = Colors.white12;
-    for (var i = 1; i < 8; i++) {
-      final x = size.width * i / 8, y = size.height * i / 8;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    if (!overImage) {
+      canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF0D1240));
+      final grid = Paint()..color = Colors.white12;
+      for (var i = 1; i < 8; i++) {
+        final x = size.width * i / 8, y = size.height * i / 8;
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+      }
     }
     for (final s in strokes) {
       final color = Color(s['color'] as int);

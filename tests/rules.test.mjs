@@ -107,6 +107,11 @@ test('دردشة السكواد واللوحة والجدول', async () => {
   await ok(addDoc(collection(as('ali'), 'squads/s1/events'), { title: 'e', at: Timestamp.now() }));
   await ok(getDocs(collection(as('sami'), 'squads/s1/events')));
   await no(getDocs(collection(as('zed'), 'squads/s1/messages')));
+  // صور الخرائط
+  await ok(setDoc(doc(as('ali'), 'squads/s1/maps/Bermuda'), { image: 'abc', at: serverTimestamp() }));
+  await ok(getDoc(doc(as('sami'), 'squads/s1/maps/Bermuda')));
+  await no(setDoc(doc(as('sami'), 'squads/s1/maps/Bermuda'), { image: 'x' }));
+  await no(getDoc(doc(as('zed'), 'squads/s1/maps/Bermuda')));
 });
 
 test('الحد اليومي', async () => {

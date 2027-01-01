@@ -21,10 +21,19 @@ jobs:
       - run: flutter create --platforms web --project-name squad_hub .
       - run: flutter pub add firebase_core firebase_auth cloud_firestore image_picker url_launcher
       - run: python3 tool/web_brand.py assets
+      # خط عربي مع التطبيق باش ما يتحملش وسط الاستعمال
+      - run: |
+          mkdir -p fonts
+          for w in Regular Medium Bold ExtraBold Black; do
+            curl -fsSL -o "fonts/Tajawal-$w.ttf" "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf"
+          done
       # فحص الكود
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib || true
       - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
       - run: python3 tool/web_brand.py web
+      - run: |
+          echo "SIZES"; ls -l build/web/main.dart.js; du -sh build/web
+          echo "BOOT $(tail -c 300 build/web/flutter_bootstrap.js | tr '\n' ' ')"
       # كيمسح الكاش القديم باش التحديثات تبان
       - run: |
           cat > build/web/flutter_service_worker.js <<'JS'

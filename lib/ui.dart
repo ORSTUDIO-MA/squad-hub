@@ -7,10 +7,11 @@ const panel = Color(0xFF12103A);
 const line = Color(0xFF2E2A78);
 const muted = Color(0xFFA3A6C8);
 const brand = LinearGradient(colors: [purple, cyan]);
-const appVersion = 'V1.15.1';
+const appVersion = 'V1.16.0';
 
 ThemeData appTheme() => ThemeData(
       brightness: Brightness.dark,
+      fontFamily: 'Tajawal',
       colorScheme: ColorScheme.fromSeed(seedColor: purple, brightness: Brightness.dark).copyWith(
           primary: const Color(0xFF8B5CFF), onPrimary: Colors.white, secondary: cyan, surface: panel),
       scaffoldBackgroundColor: navy,
